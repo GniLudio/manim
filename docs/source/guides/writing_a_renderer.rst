@@ -192,7 +192,9 @@ Select it in code:
 
     class MyScene(Scene):
         def construct(self) -> None:
-            self.play(Create(Square()))
+            square = Square()
+            self.add(square)
+            self.play(Animation())
 
 
     MyScene(renderer=Plain(shade=200)).render()

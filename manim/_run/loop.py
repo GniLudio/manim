@@ -1,22 +1,22 @@
-"""Run play and wait calls frame by frame and report each step to listeners."""
+"""Run play calls frame by frame and report each step to listeners."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from ..animation.animation import Wait
 from ..renderer.protocol import PixelFrame
 from ..scene.audio_mixer import _Sound
 from .frames import frame_count
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from PIL.Image import Image
 
     from ..animation.animation import Animation
     from ..manager import Manager
-    from ..mobject.mobject import Mobject, _AnimationBuilder
     from ..renderer.protocol import Frame
     from ..scene.scene import Scene
     from ..typing import RGBAPixelArray
@@ -29,17 +29,15 @@ __all__: list[str] = []
 
 @dataclass(frozen=True, slots=True)
 class _Play:
-    """A play or wait call, as its frames start."""
+    """A play call, as its frames start."""
 
     index: int
-    """0 for the first play or wait call of the scene, 1 for the next, and so on."""
+    """0 for the first play call of the scene, 1 for the next, and so on."""
     first_frame: int
     """The index of the play's first frame in the scene's frame sequence."""
     run_time: float
     """The requested run time in seconds."""
-    animations: tuple[Animation, ...]
-    frozen: bool
-    """Whether the play is a frozen wait: one frame shown for its whole duration."""
+    animation: Animation
     in_output: bool
     """Whether the play is part of the rendered output."""
     cache_key: str | None = None
@@ -53,6 +51,14 @@ class _Play:
         cached. Decided before the listeners hear of the play.
         """
         return self.in_output and not self.cached
+
+    @property
+    def stop_condition(self) -> Callable[[], bool] | None:
+        """What ends the play before its run time is over: the condition of a
+        :class:`.Wait`, if it has one.
+        """
+        animation = self.animation
+        return animation.stop_condition if isinstance(animation, Wait) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,17 +81,13 @@ class _Frame:
     All listeners of a frame share one drawing.
     """
 
-    __slots__ = ("_drawn", "_loop", "index", "offset", "play", "repeat")
+    __slots__ = ("_drawn", "_loop", "index", "offset", "play")
 
-    def __init__(
-        self, loop: _RunLoop, play: _Play, index: int, repeat: int, offset: float
-    ) -> None:
+    def __init__(self, loop: _RunLoop, play: _Play, index: int, offset: float) -> None:
         self._loop = loop
         self.play = play
         self.index = index
         """The index of the frame in the scene's frame sequence."""
-        self.repeat = repeat
-        """How many frames show this image: more than 1 only for a frozen wait."""
         self.offset = offset
         """The time of the frame in seconds, measured from the start of the play."""
         self._drawn: Frame | None = None
@@ -120,13 +122,13 @@ class _RunListener:
     """
 
     def play_started(self, play: _Play) -> None:
-        """A play's animations are prepared but have not begun yet."""
+        """A play's animation is prepared but has not begun yet."""
 
     def frame(self, frame: _Frame) -> None:
         """The scene shows the state of ``frame``; time is at the frame's start."""
 
     def play_finished(self, play: _Play) -> None:
-        """The play's animations have finished and were cleaned up."""
+        """The play's animation has finished."""
 
     def play_failed(self, play: _Play) -> None:
         """The play raised an exception after it started; it does not finish."""
@@ -179,7 +181,7 @@ class _SceneImageDrawer(_Drawer):
 
 
 class _RunLoop:
-    """Run play and wait calls frame by frame.
+    """Run play calls frame by frame.
 
     Every play steps through all of its frames, also when it is left out of the
     output or reused from the cache: the scene always reaches the same state as
@@ -212,36 +214,30 @@ class _RunLoop:
         """What the run produces: a render or an evaluation."""
         self._playing = False
 
-    def play(
-        self, *args: Animation | Mobject | _AnimationBuilder, **kwargs: Any
-    ) -> None:
+    def play(self, animation: Animation, **kwargs: Any) -> None:
         if self._playing:
             raise RuntimeError(
-                "play() and wait() cannot be called during another play or wait "
-                "call, for example from an updater."
+                "play() cannot be called during another play call, for example "
+                "from an updater."
             )
         self._playing = True
         try:
-            self._play(*args, **kwargs)
+            self._play(animation, **kwargs)
         finally:
             self._playing = False
 
-    def _play(
-        self, *args: Animation | Mobject | _AnimationBuilder, **kwargs: Any
-    ) -> None:
+    def _play(self, animation: Animation, **kwargs: Any) -> None:
         manager = self.manager
         scene = manager.scene
         state = manager._execution
         index = manager.num_plays
         in_output = self.selection.start_play(index)
-        scene.compile_animation_data(*args, **kwargs)
-        assert scene.animations is not None
+        scene.compile_animation_data(animation, **kwargs)
         play = _Play(
             index=index,
             first_frame=state.frame,
             run_time=scene.duration,
-            animations=tuple(scene.animations),
-            frozen=scene.is_current_animation_frozen_frame(),
+            animation=animation,
             in_output=in_output,
         )
         if self.cache is not None:
@@ -254,16 +250,9 @@ class _RunLoop:
             for listener in self.listeners:
                 started.append(listener)
                 listener.play_started(play)
-            scene.begin_animations()
+            scene.begin_animation()
             try:
-                if play.frozen:
-                    repeat = frame_count(
-                        scene.duration, manager.session_spec.frame_rate
-                    )
-                    self._frame(play, state.frame, repeat, 0.0)
-                    state.frame += repeat
-                else:
-                    self._step(play)
+                self._step(play)
             finally:
                 self.drawer.end_play(play)
         except BaseException:
@@ -279,30 +268,27 @@ class _RunLoop:
     def _step(self, play: _Play) -> None:
         scene = self.manager.scene
         state = self.manager._execution
-        assert scene.animations is not None
-        scene.duration = scene.get_run_time(scene.animations)
         rate = self.manager.session_spec.frame_rate
-        count = frame_count(scene.duration, rate)
+        count = frame_count(play.run_time, rate)
         if count and self._unobserved(play, scene):
             # Only the end state matters: go to the last frame in one step, at
             # the same scene time as when stepping through every frame.
             state.frame += count - 1
             offset = (count - 1) / rate
             scene.update_to_time(offset)
-            self._frame(play, state.frame, 1, offset)
+            self._frame(play, state.frame, offset)
             state.frame += 1
             count = 0
         for index in range(count):
             offset = index / rate
             scene.update_to_time(offset)
-            self._frame(play, state.frame, 1, offset)
-            # Stop conditions, finish() and cleanup see the end of the frame.
+            self._frame(play, state.frame, offset)
+            # Stop conditions and finish() see the end of the frame.
             state.frame += 1
-            if scene.stop_condition is not None and scene.stop_condition():
+            if play.stop_condition is not None and play.stop_condition():
                 break
-        for animation in scene.animations:
-            animation.finish()
-            animation.clean_up_from_scene(scene)
+        play.animation.interpolate(scene._rate_func(1))
+        play.animation.finish()
         scene.update_mobjects(0)
 
     def _unobserved(self, play: _Play, scene: Scene) -> bool:
@@ -312,19 +298,18 @@ class _RunLoop:
         or reused from the cache) and no code runs per frame: no updaters, no
         stop condition. The play then only needs its last frame.
         """
-        if play.drawn or scene.stop_condition is not None:
+        if play.drawn or play.stop_condition is not None:
             return False
         if scene.updaters or scene.always_update_mobjects:
             return False
-        assert scene.animations is not None
-        roots: list[Mobject] = [*scene.mobjects]
-        roots += [a.mobject for a in scene.animations if a.mobject is not None]
         return not any(
-            mobject.get_updaters() for root in roots for mobject in root.get_family()
+            mobject.get_updaters()
+            for root in scene.mobjects
+            for mobject in root.get_family()
         )
 
-    def _frame(self, play: _Play, index: int, repeat: int, offset: float) -> None:
-        frame = _Frame(self, play, index, repeat, offset)
+    def _frame(self, play: _Play, index: int, offset: float) -> None:
+        frame = _Frame(self, play, index, offset)
         for listener in self.listeners:
             listener.frame(frame)
 

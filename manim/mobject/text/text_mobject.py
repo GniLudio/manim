@@ -144,8 +144,7 @@ class Paragraph(VGroup[VGroup]):
 
     Remove unwanted invisible characters::
 
-        self.play(Transform(remove_invisible_chars(paragraph.chars[0:2]),
-                            remove_invisible_chars(paragraph.chars[3][0:3]))
+        remove_invisible_chars(paragraph.chars[0:2]).set_color(RED)
 
     """
 
@@ -421,13 +420,13 @@ class Text(SVGMobject):
 
 
     .. manim:: PangoRender
+        :save_last_frame:
         :quality: low
 
         class PangoRender(Scene):
             def construct(self):
                 morning = Text("வணக்கம்", font="sans-serif")
-                self.play(Write(morning))
-                self.wait(2)
+                self.add(morning)
 
     Tests
     -----
@@ -1122,6 +1121,7 @@ class MarkupText(SVGMobject):
     You can justify the text by passing :attr:`justify` parameter.
 
     .. manim:: JustifyText
+        :save_last_frame:
 
         class JustifyText(Scene):
             def construct(self):
@@ -1134,16 +1134,9 @@ class MarkupText(SVGMobject):
                 )
                 justified_text = MarkupText(ipsum_text, justify=True).scale(0.4)
                 not_justified_text = MarkupText(ipsum_text, justify=False).scale(0.4)
-                just_title = Title("Justified")
-                njust_title = Title("Not Justified")
-                self.add(njust_title, not_justified_text)
-                self.play(
-                    FadeOut(not_justified_text),
-                    FadeIn(justified_text),
-                    FadeOut(njust_title),
-                    FadeIn(just_title),
+                self.add(
+                    VGroup(justified_text, not_justified_text).arrange(DOWN, buff=1)
                 )
-                self.wait(1)
 
     Tests
     -----

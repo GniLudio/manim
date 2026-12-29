@@ -28,17 +28,13 @@ class TexFontTemplateManual(Scene):
 
     def construct(self):
         self.add(Tex("Tex Font Example").to_edge(UL))
-        self.play(Create(FrenchCursive("$f: A \\longrightarrow B$").shift(UP)))
-        self.play(Create(FrenchCursive("Behold! We can write math in French Cursive")))
-        self.wait(1)
-        self.play(
-            Create(
-                Tex(
-                    "See more font templates at \\\\ http://jf.burnol.free.fr/showcase.html",
-                ).shift(2 * DOWN),
-            ),
+        self.add(FrenchCursive("$f: A \\longrightarrow B$").shift(UP))
+        self.add(FrenchCursive("Behold! We can write math in French Cursive"))
+        self.add(
+            Tex(
+                "See more font templates at \\\\ http://jf.burnol.free.fr/showcase.html",
+            ).shift(2 * DOWN),
         )
-        self.wait(2)
 
 
 # Example 2, using a Template from the collection
@@ -63,9 +59,9 @@ class TexFontTemplateLibrary(Scene):
     def construct(self):
         def write_one_line(template):
             x = Tex(template.description, tex_template=template).shift(UP)
-            self.play(Create(x))
-            self.wait(1)
-            self.play(FadeOut(x))
+            self.add(x)
+            self.play(Animation())  # Show it for a second.
+            self.remove(x)
 
         examples = [
             TexFontTemplates.american_typewriter,  # "American Typewriter"
@@ -130,11 +126,8 @@ class TexFontTemplateLibrary(Scene):
             except Exception:
                 print("FAILURE on ", font.description, " - skipping.")
 
-        self.play(
-            Create(
-                Tex(
-                    "See more font templates at \\\\ http://jf.burnol.free.fr/showcase.html",
-                ).shift(2 * DOWN),
-            ),
+        self.add(
+            Tex(
+                "See more font templates at \\\\ http://jf.burnol.free.fr/showcase.html",
+            ).shift(2 * DOWN),
         )
-        self.wait(2)

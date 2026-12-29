@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
-from ..animation.animation import Wait
 from ..timeline import Timeline
 from .loop import _Caption, _RunListener, _Section
 
@@ -159,29 +158,21 @@ class _RunRecord(_RunListener):
         return time
 
     def play_started(self, play: _Play) -> None:
-        animations = play.animations
-        kind = (
-            "wait"
-            if len(animations) == 1 and isinstance(animations[0], Wait)
-            else "play"
+        cls = type(play.animation)
+        name = (
+            f"{cls.__module__}.{cls.__qualname__}"
+            if cls.__module__.startswith("manim.")
+            else cls.__qualname__
         )
-        summaries = []
-        for animation in animations:
-            cls = type(animation)
-            name = (
-                f"{cls.__module__}.{cls.__qualname__}"
-                if cls.__module__.startswith("manim.")
-                else cls.__qualname__
-            )
-            summaries.append({"type": name, "run_time": float(animation.run_time)})
         self._play_start = self._last_time
         self._active = {
-            "kind": kind,
+            "kind": "play",
             "start": self._observe(),
             "end": None,
             "run_time": float(play.run_time),
-            "frozen": play.frozen,
-            "animations": summaries,
+            "frozen": False,
+            # A list, as in timelines of plays with several animations.
+            "animations": [{"type": name, "run_time": float(play.run_time)}],
             "skipped": not play.in_output,
             "source": self._location() if self.capture else None,
         }
@@ -242,7 +233,7 @@ class _RunRecord(_RunListener):
         if self._failed:
             raise RuntimeError("Timeline capture failed earlier during this run.")
         if self._end is None or self._active is not None:
-            raise RuntimeError("Timeline capture ended during a play or wait call.")
+            raise RuntimeError("Timeline capture ended during a play call.")
         scene = self._manager.scene
         return Timeline._from_run(
             mode=self.mode,

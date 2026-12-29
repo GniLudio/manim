@@ -15,10 +15,6 @@ from manim.mobject.mobject import Mobject
 from manim.mobject.text.tex_mobject import MathTex, SingleStringMathTex, Tex
 from manim.mobject.text.text_mobject import Text
 
-from ...animation.animation import Animation
-from ...animation.composition import AnimationGroup
-from ...animation.fading import FadeIn
-from ...animation.growing import GrowFromCenter
 from ...constants import *
 from ...mobject.types.vectorized_mobject import VMobject
 from ...utils.color import BLACK
@@ -254,13 +250,6 @@ class BraceLabel(VMobject):
         self.brace.put_at_tip(self.label)
         self.add(self.brace, self.label)
 
-    def creation_anim(
-        self,
-        label_anim: type[Animation] = FadeIn,
-        brace_anim: type[Animation] = GrowFromCenter,
-    ) -> AnimationGroup:
-        return AnimationGroup(brace_anim(self.brace), label_anim(self.label))
-
     def shift_brace(self, obj: Mobject, **kwargs: Any) -> Self:
         if isinstance(obj, list):
             obj = self.get_group_class()(*obj)
@@ -323,7 +312,6 @@ class BraceText(BraceLabel):
 
                     br2.change_label("new")
                     self.add(br2)
-                    self.wait(0.1)
     """
 
     def __init__(
@@ -357,15 +345,15 @@ class BraceBetweenPoints(Brace):
     Examples
     --------
         .. manim:: BraceBPExample
+            :save_last_frame:
 
             class BraceBPExample(Scene):
                 def construct(self):
                     p1 = [0,0,0]
                     p2 = [1,2,0]
                     brace = BraceBetweenPoints(p1,p2)
-                    self.play(Create(NumberPlane()))
-                    self.play(Create(brace))
-                    self.wait(2)
+                    self.add(NumberPlane())
+                    self.add(brace)
     """
 
     def __init__(

@@ -9,14 +9,14 @@ __all__ = ["Camera", "MovingCamera", "MultiCamera", "ThreeDCamera"]
 import operator as op
 from collections.abc import Callable, Iterable
 from functools import reduce
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from manim._config import config
 from manim.constants import DEGREES
 from manim.mobject.frame import ScreenRectangle
-from manim.mobject.mobject import Mobject, _AnimationBuilder
+from manim.mobject.mobject import Mobject
 from manim.mobject.types.image_mobject import ImageMobjectFromCamera
 from manim.mobject.value_tracker import ValueTracker
 from manim.renderer.projection import project_points
@@ -169,31 +169,12 @@ class Camera:
             ],
         )
 
-    @overload
     def auto_zoom(
         self,
         mobjects: Iterable[Mobject],
         margin: float = 0,
         only_mobjects_in_frame: bool = False,
-        animate: Literal[False] = False,
-    ) -> Mobject: ...
-
-    @overload
-    def auto_zoom(
-        self,
-        mobjects: Iterable[Mobject],
-        margin: float = 0,
-        only_mobjects_in_frame: bool = False,
-        animate: Literal[True] = True,
-    ) -> _AnimationBuilder: ...
-
-    def auto_zoom(
-        self,
-        mobjects: Iterable[Mobject],
-        margin: float = 0,
-        only_mobjects_in_frame: bool = False,
-        animate: bool = True,
-    ) -> _AnimationBuilder | Mobject:
+    ) -> Mobject:
         """Move and resize the frame to contain the supplied 2D mobjects.
 
         The frame keeps its aspect ratio and fits the mobjects' bounding box in
@@ -222,8 +203,7 @@ class Camera:
                 f"Camera.auto_zoom() would give the frame a {side} of {size:g}; "
                 "use a larger margin."
             )
-        target = self.frame.animate if animate else self.frame
-        return target.set_x(x).set_y(y).set(**{side: size})
+        return self.frame.set_x(x).set_y(y).set(**{side: size})
 
     def _get_bounding_box(
         self,

@@ -47,7 +47,6 @@ if TYPE_CHECKING:
     from ._config.render_session import RenderSessionSpec
     from .animation.animation import Animation
     from .camera import Camera
-    from .mobject.mobject import Mobject, _AnimationBuilder
     from .renderer.protocol import RenderConfig, Renderer
     from .renderer.snapshot import RNode
     from .scene.scene import Scene
@@ -409,7 +408,7 @@ class Manager(Generic[SceneT]):
 
     @property
     def num_plays(self) -> int:
-        """The number of completed play or wait calls."""
+        """The number of completed play calls."""
         return self._execution.num_plays
 
     @num_plays.setter
@@ -479,7 +478,7 @@ class Manager(Generic[SceneT]):
         preview
             Whether the rendered media should be opened after rendering.
         capture_timeline
-            Whether to record the scene's play, wait, section, caption, and sound
+            Whether to record the scene's play, section, caption, and sound
             calls. After a successful render, the result is available as
             :attr:`timeline`. If not given, :attr:`capture_timeline` decides.
 
@@ -564,7 +563,7 @@ class Manager(Generic[SceneT]):
         Parameters
         ----------
         capture_timeline
-            Whether to record the scene's play, wait, section, caption, and sound
+            Whether to record the scene's play, section, caption, and sound
             calls. After a successful evaluation, the result is available as
             :attr:`timeline`.
         frame_times
@@ -574,7 +573,7 @@ class Manager(Generic[SceneT]):
         on_frame
             Called with a :class:`RenderedFrame` for each time in
             ``frame_times``, in increasing order of time. It runs inside the
-            scene's ``play()`` or ``wait()`` call, so an exception it raises ends
+            scene's ``play()`` call, so an exception it raises ends
             the evaluation.
 
         Notes
@@ -807,22 +806,22 @@ class Manager(Generic[SceneT]):
 
     def play(
         self,
-        *args: Animation | Mobject | _AnimationBuilder,
+        animation: Animation,
+        *,
         subcaption: str | None = None,
         subcaption_duration: float | None = None,
         subcaption_offset: float = 0,
         **kwargs: Any,
     ) -> None:
-        """Play animations and add an optional subcaption.
+        """Play an animation and add an optional subcaption.
 
         A play outside :meth:`render` and ``with manager:`` blocks appends to the
         scene's log file and closes it again when it ends.
 
         Parameters
         ----------
-        args
-            Animations, mobjects, or animation builders passed by
-            :meth:`~manim.scene.scene.Scene.play`.
+        animation
+            The animation passed by :meth:`~manim.scene.scene.Scene.play`.
         subcaption
             Content to add to the external subcaption file for this play call.
         subcaption_duration
@@ -831,8 +830,8 @@ class Manager(Generic[SceneT]):
         subcaption_offset
             Offset in seconds from the beginning of the play call.
         kwargs
-            Animation options such as ``run_time`` and ``rate_func``, applied
-            by :meth:`.Scene.compile_animations`.
+            The ``run_time`` and ``rate_func`` of the play (see
+            :meth:`.Scene.play`), and attributes to set on the animation.
         """
         self._validate_execution()
         # Outside render() and ``with manager:`` blocks, which close the log
@@ -841,7 +840,7 @@ class Manager(Generic[SceneT]):
         self._open_log_handler()
         try:
             self._captioned_play(
-                subcaption, subcaption_duration, subcaption_offset, args, kwargs
+                animation, subcaption, subcaption_duration, subcaption_offset, kwargs
             )
         finally:
             if closes_log:
@@ -849,16 +848,16 @@ class Manager(Generic[SceneT]):
 
     def _captioned_play(
         self,
+        animation: Animation,
         subcaption: str | None,
         subcaption_duration: float | None,
         subcaption_offset: float,
-        args: tuple[Animation | Mobject | _AnimationBuilder, ...],
         kwargs: dict[str, Any],
     ) -> None:
         start_time = self.time
         rollback = self._play_rollback()
         try:
-            self._play(*args, **kwargs)
+            self._play(animation, **kwargs)
             run_time = self.time - start_time
 
             if subcaption:
@@ -970,11 +969,9 @@ class Manager(Generic[SceneT]):
         loop = self._loop
         loop.listeners = (*loop.listeners, listener)
 
-    def _play(
-        self, *args: Animation | Mobject | _AnimationBuilder, **kwargs: Any
-    ) -> None:
+    def _play(self, animation: Animation, **kwargs: Any) -> None:
         """Play animations through the run loop; :meth:`play` checks and rolls back."""
-        self._loop.play(*args, **kwargs)
+        self._loop.play(animation, **kwargs)
 
     @cached_property
     def _wants_frame_pixels(self) -> bool:

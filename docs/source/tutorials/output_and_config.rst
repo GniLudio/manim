@@ -14,12 +14,12 @@ At this point, you have just executed the following command.
 
 .. code-block:: bash
 
-   manim -pql scene.py SquareToCircle
+   manim -pql main.py ShowSquare
 
 Let's dissect what just happened step by step.  First, this command executes
-manim on the file ``scene.py``, which contains our animation code.  Further,
+manim on the file ``main.py``, which contains our animation code.  Further,
 this command tells manim exactly which ``Scene`` is to be rendered, in this case,
-it is ``SquareToCircle``.  This is necessary because a single scene file may
+it is ``ShowSquare``.  This is necessary because a single scene file may
 contain more than one scene.  Next, the flag `-p` tells manim to play the scene
 once it's rendered, and the `-ql` flag tells manim to render the scene in low
 quality.
@@ -30,27 +30,27 @@ files and the project folder will look as follows.
 .. code-block:: bash
 
    project/
-   ├─scene.py
+   ├─main.py
    └─media
      ├─videos
-     |  └─scene
+     |  └─main
      |     └─480p15
-     |        ├─SquareToCircle.mp4
+     |        ├─ShowSquare.mp4
      |        └─partial_movie_files
-     |           └─SquareToCircle
+     |           └─ShowSquare
      ├─texts
      └─Tex
 
 
 There are quite a few new files.  The main output is in
-``media/videos/scene/480p15/SquareToCircle.mp4``.  By default, the ``media``
+``media/videos/main/480p15/ShowSquare.mp4``.  By default, the ``media``
 folder will contain all of manim's output files.  The ``media/videos``
 subfolder contains the rendered videos.  Inside of it, you will find one folder
 for each different video quality. In our case, since we used the ``-ql`` flag,
 the video was generated at 480 resolution at 15 frames per second from the
-``scene.py`` file.  Therefore, the output can be found inside
-``media/videos/scene/480p15``.  The additional folders
-``media/videos/scene/480p15/partial_movie_files/SquareToCircle`` as well as
+``main.py`` file.  Therefore, the output can be found inside
+``media/videos/main/480p15``.  The additional folders
+``media/videos/main/480p15/partial_movie_files/ShowSquare`` as well as
 ``media/texts`` and ``media/Tex`` contain files that are used by Manim
 internally.
 
@@ -59,54 +59,48 @@ the following command,
 
 .. code-block:: bash
 
-   manim -pqh scene.py SquareToCircle
+   manim -pqh main.py ShowSquare
 
 The ``-ql`` flag (for low quality) has been replaced by the ``-qh`` flag, for
 high quality.  Manim will take considerably longer to render this file, and it
 will play it once it's done since we are using the ``-p`` flag.  The output
 should look like this:
 
-.. manim:: SquareToCircle3
+.. manim:: ShowSquare
    :hide_source:
    :quality: high
 
-   class SquareToCircle3(Scene):
+   class ShowSquare(Scene):
        def construct(self):
-           circle = Circle()                    # create a circle
-           circle.set_fill(PINK, opacity=0.5)   # set color and transparency
-
-           square = Square()                    # create a square
-           square.flip(RIGHT)                   # flip horizontally
-           square.rotate(-3 * TAU / 8)          # rotate a certain amount
-
-           self.play(Create(square))      # animate the creation of the square
-           self.play(Transform(square, circle)) # interpolate the square into the circle
-           self.play(FadeOut(square))           # fade out animation
+           square = Square()  # create a square
+           square.set_fill(PINK, opacity=0.5)  # set color and transparency
+           self.add(square)  # add the square to the scene
+           self.play(Animation())  # show it for one second
 
 And the folder structure should look as follows.
 
 .. code-block:: bash
 
    project/
-   ├─scene.py
+   ├─main.py
    └─media
      ├─videos
-     | └─scene
+     | └─main
      |   ├─480p15
-     |   | ├─SquareToCircle.mp4
+     |   | ├─ShowSquare.mp4
      |   | └─partial_movie_files
-     |   |   └─SquareToCircle
+     |   |   └─ShowSquare
      |   └─1080p60
-     |     ├─SquareToCircle.mp4
+     |     ├─ShowSquare.mp4
      |     └─partial_movie_files
-     |       └─SquareToCircle
+     |       └─ShowSquare
      ├─texts
      └─Tex
 
 Manim has created a new folder ``media/videos/1080p60``, which corresponds to
 the high resolution and the 60 frames per second. Inside of it, you can find
-the new ``SquareToCircle.mp4``, as well as the corresponding
-``partial_movie_files/SquareToCircle`` directory.
+the new ``ShowSquare.mp4``, as well as the corresponding
+``partial_movie_files/ShowSquare`` directory.
 
 When working on a project with multiple scenes, and trying out multiple
 resolutions, the structure of the output directories will keep all your videos
@@ -119,21 +113,21 @@ The corresponding folder structure looks like this:
 .. code-block:: bash
 
    project/
-   ├─scene.py
+   ├─main.py
    └─media
      ├─images
-     | └─scene
-     |   ├─SquareToCircle_ManimCE_vX.Y.Z.png
+     | └─main
+     |   ├─ShowSquare_ManimCE_vX.Y.Z.png
      ├─videos
-     | └─scene
+     | └─main
      |   ├─480p15
-     |   | ├─SquareToCircle.mp4
+     |   | ├─ShowSquare.mp4
      |   | └─partial_movie_files
-     |   |   └─SquareToCircle
+     |   |   └─ShowSquare
      |   └─1080p60
-     |     ├─SquareToCircle.mp4
+     |     ├─ShowSquare.mp4
      |     └─partial_movie_files
-     |       └─SquareToCircle
+     |       └─ShowSquare
      ├─texts
      └─Tex
 
@@ -146,7 +140,7 @@ resolutions, e.g. ``-s -ql``, ``-s -qh``. The equivalent
 ``--format=png`` spelling uses the same fast mode that saves only the last frame.
 To write every rendered frame as a numbered PNG instead, use
 ``--format=png-sequence``. The sequence is stored in a scene-specific directory,
-for example ``media/images/scene/SquareToCircle/0000.png``.
+for example ``media/images/main/ShowSquare/0000.png``.
 
 Customizing output directories
 ******************************
@@ -177,11 +171,11 @@ The ``--format`` option selects one primary artifact:
      - Behavior
    * - ``auto``
      - The default. Produces MP4 for opaque output and MOV for transparent
-       output. A scene without play or wait calls produces a last-frame PNG
+       output. A scene without play calls produces a last-frame PNG
        instead and logs a warning. When live preview is requested, it produces
        no file unless a concrete format is given.
    * - ``mp4``, ``mov``, ``webm`` or ``gif``
-     - Produces the selected video format. A scene without play or wait calls
+     - Produces the selected video format. A scene without play calls
        cannot produce an explicitly requested video. Transparent MP4 is rejected
        because that container does not support alpha transparency.
    * - ``png``
@@ -209,7 +203,7 @@ Cached segments for named scenes can be removed without starting a render:
 
 .. code-block:: bash
 
-   manim cache clear scene.py SceneName AnotherScene
+   manim cache clear main.py SceneName AnotherScene
 
 The command accepts path-affecting options such as ``--config-file``,
 ``--media-dir``, ``--quality``, ``--resolution``, and ``--frame-rate``.
@@ -254,22 +248,22 @@ Be aware that you need at least one animation in each section. For example this 
        self.add(Circle())
        self.next_section()
 
-One way of fixing this is to wait a little:
+One way of fixing this is to hold the scene a little:
 
 .. code-block:: python
 
    def construct(self):
        self.next_section()
        self.add(Circle())
-       # now we wait 1sec and have an animation to satisfy the section
-       self.wait()
+       # now we hold the scene for 1sec and have an animation to satisfy the section
+       self.play(Animation())
        self.next_section()
 
 For videos to be created for each section you have to add the ``--save_sections`` flag to the Manim call like this:
 
 .. code-block:: bash
 
-   manim --save_sections scene.py
+   manim --save_sections main.py
 
 If you do this, the ``media`` folder will look like this:
 
@@ -381,7 +375,7 @@ When executing the command
 
 .. code-block:: bash
 
-   manim -pql scene.py SquareToCircle
+   manim -pql main.py ShowSquare
 
 it specifies the scene to render.  This is not necessary now.  When a single
 file contains only one ``Scene`` class, it will just render the ``Scene``

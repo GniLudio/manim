@@ -316,12 +316,13 @@ class Typst(SVGMobject):
     Examples
     --------
     .. manim:: TypstExample
+        :save_last_frame:
         :ref_classes: Typst
 
         class TypstExample(Scene):
             def construct(self):
                 formula = Typst(r"$ integral_a^b f(x) dif x $")
-                self.play(Write(formula))
+                self.add(formula)
 
     .. manim:: TypstTextExample
         :save_last_frame:

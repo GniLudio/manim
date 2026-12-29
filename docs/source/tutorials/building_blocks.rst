@@ -61,14 +61,13 @@ screen, simply call the :meth:`~.Scene.remove` method from the containing
 :class:`.Scene`.
 
 .. manim:: CreatingMobjects
+    :save_last_frame:
 
     class CreatingMobjects(Scene):
         def construct(self):
             circle = Circle()
             self.add(circle)
-            self.wait(1)
             self.remove(circle)
-            self.wait(1)
 
 
 Placing mobjects
@@ -79,6 +78,7 @@ some mobjects to it.  This script generates a static picture that displays a
 circle, a square, and a triangle:
 
 .. manim:: Shapes
+    :save_last_frame:
 
     class Shapes(Scene):
         def construct(self):
@@ -91,7 +91,6 @@ circle, a square, and a triangle:
             triangle.shift(RIGHT)
 
             self.add(circle, square, triangle)
-            self.wait(1)
 
 By default, mobjects are placed at the center of coordinates, or *origin*, when
 they are first created.  They are also given some default colors.  Further, the
@@ -110,6 +109,7 @@ There are many other possible ways to place mobjects on the screen, for example
 ``MobjectPlacement`` uses all three.
 
 .. manim:: MobjectPlacement
+    :save_last_frame:
 
     class MobjectPlacement(Scene):
         def construct(self):
@@ -125,7 +125,6 @@ There are many other possible ways to place mobjects on the screen, for example
             triangle.align_to(circle, LEFT)
 
             self.add(circle, square, triangle)
-            self.wait(1)
 
 The :meth:`.move_to` method uses absolute units (measured relative to the
 ``ORIGIN``), while :meth:`.next_to` uses relative units (measured from the
@@ -157,6 +156,7 @@ Styling mobjects
 The following scene changes the default aesthetics of the mobjects.
 
 .. manim:: MobjectStyling
+    :save_last_frame:
 
     class MobjectStyling(Scene):
         def construct(self):
@@ -169,7 +169,6 @@ The following scene changes the default aesthetics of the mobjects.
             triangle.set_fill(PINK, opacity=0.5)
 
             self.add(circle, square, triangle)
-            self.wait(1)
 
 This scene uses two of the main functions that change the visual style of a
 mobject: :meth:`~.VMobject.set_stroke` and :meth:`~.VMobject.set_fill`.  The former
@@ -192,6 +191,7 @@ The next scene is exactly the same as the ``MobjectStyling`` scene from the
 previous section, except for exactly one line.
 
 .. manim:: MobjectZOrder
+    :save_last_frame:
 
     class MobjectZOrder(Scene):
         def construct(self):
@@ -204,7 +204,6 @@ previous section, except for exactly one line.
             triangle.set_fill(PINK, opacity=0.5)
 
             self.add(triangle, square, circle)
-            self.wait(1)
 
 The only difference here (besides the scene name) is the order in which the
 mobjects are added to the scene.  In ``MobjectStyling``, we added them as
@@ -223,64 +222,18 @@ Animations
 At the heart of manim is animation.  Generally, you can add an animation to
 your scene by calling the :meth:`~.Scene.play` method.
 
-.. manim:: SomeAnimations
+An animation changes something in the scene over time. :class:`.Animation` is the base
+class: on its own, it changes nothing, which holds the scene for the duration of the
+animation. :class:`.Transform` turns one mobject into another,
+:class:`.AnimationGroup` plays several animations, and :class:`.Wait` holds the scene.
 
-    class SomeAnimations(Scene):
-        def construct(self):
-            square = Square()
-
-            # some animations display mobjects, ...
-            self.play(FadeIn(square))
-
-            # ... some move or rotate mobjects around...
-            self.play(Rotate(square, PI/4))
-
-            # some animations remove mobjects from the screen
-            self.play(FadeOut(square))
-
-            self.wait(1)
-
-Put simply, animations are procedures that interpolate between two mobjects.
-For example, :code:`FadeIn(square)` starts with a fully transparent version of
-:code:`square` and ends with a fully opaque version, interpolating between them
-by gradually increasing the opacity.  :class:`.FadeOut` works in the opposite
-way: it interpolates from fully opaque to fully transparent.  As another
-example, :class:`.Rotate` starts with the mobject passed to it as argument, and
-ends with the same object but rotated by a certain amount, this time
-interpolating the mobject's angle instead of its opacity.
-
-
-Animating methods
-=================
-
-Any property of a mobject that can be changed can be animated.  In fact, any
-method that changes a mobject's property can be used as an animation, through
-the use of :meth:`.animate`.
-
-.. manim:: AnimateExample
-    :ref_classes: Animation
-
-    class AnimateExample(Scene):
-        def construct(self):
-            square = Square().set_fill(RED, opacity=1.0)
-            self.add(square)
-
-            # animate the change of color
-            self.play(square.animate.set_fill(WHITE))
-            self.wait(1)
-
-            # animate the change of position and the rotation at the same time
-            self.play(square.animate.shift(UP).rotate(PI / 3))
-            self.wait(1)
-
-:meth:`.animate` is a property of all mobjects that animates the methods that come
-afterward. For example, :code:`square.set_fill(WHITE)` sets the fill color of
-the square, while :code:`square.animate.set_fill(WHITE)` animates this action.
+Playing an animation does not add mobjects to the scene; do that first with
+:meth:`~.Scene.add`.
 
 Animation run time
 ==================
 
-By default, any animation passed to :meth:`play` lasts for exactly one second.
+By default, any animation passed to :meth:`~.Scene.play` lasts for exactly one second.
 Use the :code:`run_time` argument to control the duration.
 
 .. manim:: RunTime
@@ -289,86 +242,7 @@ Use the :code:`run_time` argument to control the duration.
         def construct(self):
             square = Square()
             self.add(square)
-            self.play(square.animate.shift(UP), run_time=3)
-            self.wait(1)
-
-Creating a custom animation
-===========================
-
-Even though Manim has many built-in animations, you will find times when you need to smoothly animate from one state of a :class:`~.Mobject` to another.
-If you find yourself in that situation, then you can define your own custom animation.
-You start by extending the :class:`~.Animation` class and overriding its :meth:`~.Animation.interpolate_mobject`.
-The :meth:`~.Animation.interpolate_mobject` method receives alpha as a parameter that starts at 0 and changes throughout the animation.
-So, you just have to manipulate self.mobject inside Animation according to the alpha value in its interpolate_mobject method.
-Then you get all the benefits of :class:`~.Animation` such as playing it for different run times or using different rate functions.
-
-Let's say you start with a number and want to create a :class:`~.Transform` animation that transforms it to a target number.
-You can do it using :class:`~.FadeTransform`, which will fade out the starting number and fade in the target number.
-But when we think about transforming a number from one to another, an intuitive way of doing it is by incrementing or decrementing it smoothly.
-Manim has a feature that allows you to customize this behavior by defining your own custom animation.
-
-You can start by creating your own ``Count`` class that extends :class:`~.Animation`.
-The class can have a constructor with three arguments, a :class:`~.DecimalNumber` Mobject, start, and end.
-The constructor will pass the :class:`~.DecimalNumber` Mobject to the super constructor (in this case, the :class:`~.Animation` constructor) and will set start and end.
-
-The only thing that you need to do is to define how you want it to look at every step of the animation.
-Manim provides you with the alpha value in the :meth:`~.Animation.interpolate_mobject` method based on frame rate of video, rate function, and run time of animation played.
-The alpha parameter holds a value between 0 and 1 representing the step of the currently playing animation.
-For example, 0 means the beginning of the animation, 0.5 means halfway through the animation, and 1 means the end of the animation.
-
-In the case of the ``Count`` animation, you just have to figure out a way to determine the number to display at the given alpha value and then set that value in the :meth:`~.Animation.interpolate_mobject` method of the ``Count`` animation.
-Suppose you are starting at 50 and incrementing until the :class:`~.DecimalNumber` reaches 100 at the end of the animation.
-
-* If alpha is 0, you want the value to be 50.
-* If alpha is 0.5, you want the value to be 75.
-* If alpha is 1, you want the value to be 100.
-
-Generally, you start with the starting number and add only some part of the value to be increment according to the alpha value.
-So, the logic of calculating the number to display at each step will be ``50 + alpha * (100 - 50)``.
-Once you set the calculated value for the :class:`~.DecimalNumber`, you are done.
-
-.. note::
-
-    If you're creating a custom animation and want to use a ``rate_func``, you must explicitly apply
-    ``self.rate_func(alpha)`` to the parameter you're animating. For example, try switching the rate
-    function to ``rate_functions.there_and_back`` to observe how it affects the counting behavior.
-
-
-Once you have defined your ``Count`` animation, you can play it in your :class:`~.Scene` for any duration you want for any :class:`~.DecimalNumber` with any rate function.
-
-.. manim:: CountingScene
-    :ref_classes: Animation DecimalNumber
-    :ref_methods: Animation.interpolate_mobject Scene.play
-
-    class Count(Animation):
-        def __init__(self, number: DecimalNumber, start: float, end: float, **kwargs) -> None:
-            # Pass number as the mobject of the animation
-            super().__init__(number,  **kwargs)
-            # Set start and end
-            self.start = start
-            self.end = end
-
-        def interpolate_mobject(self, alpha: float) -> None:
-            # Set value of DecimalNumber according to alpha
-            value = self.start + (self.rate_func(alpha) * (self.end - self.start))
-            self.mobject.set_value(value)
-
-
-    class CountingScene(Scene):
-        def construct(self):
-            # Create Decimal Number and add it to scene
-            number = DecimalNumber().set_color(WHITE).scale(5)
-            # Add an updater to keep the DecimalNumber centered as its value changes
-            number.add_updater(lambda number: number.move_to(ORIGIN))
-
-            self.add(number)
-
-            self.wait()
-
-            # Play the Count Animation to count from 0 to 100 in 4 seconds
-            self.play(Count(number, 0, 100), run_time=4, rate_func=linear)
-
-            self.wait()
+            self.play(Animation(), run_time=3)
 
 Using coordinates of a mobject
 ==============================
@@ -404,43 +278,6 @@ and :meth:`~.Mobject.get_start`. Here is an example of some important coordinate
             self.add(*[Dot(x) for x in a.points])
             self.add(a)
 
-Transforming mobjects into other mobjects
-=========================================
-It is also possible to transform a mobject into another mobject like this:
-
-.. manim:: ExampleTransform
-
-    class ExampleTransform(Scene):
-        def construct(self):
-            self.camera.background_color = WHITE
-            m1 = Square().set_color(RED)
-            m2 = Rectangle().set_color(RED).rotate(0.2)
-            self.play(Transform(m1,m2))
-
-The Transform function maps points of the previous mobject to the points of the
-next mobject.
-This might result in strange behaviour, e.g. when the dots of one mobject are
-arranged clockwise and the other points are arranged counterclockwise.
-Here it might help to use the `flip` function and reposition the points via the
-`roll <https://numpy.org/doc/stable/reference/generated/numpy.roll.html>`_
-function of numpy:
-
-.. manim:: ExampleRotation
-
-    class ExampleRotation(Scene):
-        def construct(self):
-            self.camera.background_color = WHITE
-            m1a = Square().set_color(RED).shift(LEFT)
-            m1b = Circle().set_color(RED).shift(LEFT)
-            m2a = Square().set_color(BLUE).shift(RIGHT)
-            m2b = Circle().set_color(BLUE).shift(RIGHT)
-
-            points = m2a.points
-            points = np.roll(points, int(len(points)/4), axis=0)
-            m2a.points = points
-
-            self.play(Transform(m1a,m1b),Transform(m2a,m2b), run_time=1)
-
 ******
 Scenes
 ******
@@ -448,9 +285,7 @@ Scenes
 The :class:`.Scene` class is the connective tissue of manim.  Every mobject has
 to be :meth:`added <.Scene.add>` to a scene to be displayed, or :meth:`removed
 <.Scene.remove>` from it to cease being displayed.  Every animation has to be
-:meth:`played <.Scene.play>` by a scene, and every time interval where no
-animation occurs is determined by a call to :meth:`~.Scene.wait`.  All of the
-code of your video must be contained in the :meth:`~.Scene.construct` method of
+:meth:`played <.Scene.play>` by a scene.  All of the code of your video must be contained in the :meth:`~.Scene.construct` method of
 a class that derives from :class:`.Scene`.  Finally, a single file may contain
 multiple :class:`.Scene` subclasses if multiple scenes are to be
 rendered at the same time.

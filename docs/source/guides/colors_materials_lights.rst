@@ -86,6 +86,7 @@ Moving, trimming or transforming the mobject shows other colors, and a moving
 camera keeps the colors where they are in the scene.
 
 .. manim:: ColorFieldExample
+    :save_last_frame:
 
     class ColorFieldExample(Scene):
         def construct(self) -> None:
@@ -96,8 +97,7 @@ camera keeps the colors where they are in the scene.
                 resolution=(140, 80),
             )
             wave = FunctionGraph(np.sin, x_range=(-7, 7)).set_stroke(field, width=12)
-            self.play(Create(wave))
-            self.play(wave.animate.shift(2 * UP))
+            self.add(wave, wave.copy().shift(2 * UP))
 
 .. note::
 
@@ -174,8 +174,8 @@ new ones to the scene, like any other mobject. Its intensity is in candela, and
 its light falls off with the square of the distance.
 
 A :class:`.ThreeDScene` starts with one light, ``self.light``, above and to the
-left of the default camera, added like any mobject: :meth:`~.Scene.remove`,
-:meth:`~.Scene.clear` and fading out take it away as they take everything else.
+left of the default camera, added like any mobject: :meth:`~.Scene.remove` and
+:meth:`~.Scene.clear` take it away as they take everything else.
 Lights you add with :meth:`~.Scene.add` work the same way, also inside groups or
 attached to other mobjects. ``self.ambient_light`` (0.25 by default) is the white
 light that reaches every surface everywhere.
@@ -184,17 +184,16 @@ light that reaches every surface everywhere.
 plain :class:`.Scene` has no light.
 
 .. manim:: LightsExample
+    :save_last_frame:
     :renderer: opengl
 
     class LightsExample(ThreeDScene):
         def construct(self) -> None:
             self.set_camera_orientation(phi=70 * DEGREES, theta=-60 * DEGREES)
             self.add(Torus(), Sphere(radius=0.5).set_color(GREY_B))
-            self.play(self.light.animate.move_to(4 * RIGHT + 2 * OUT))
-            warm = PointLight(4 * LEFT + 2 * OUT, color=ORANGE, intensity=400)
+            self.light.move_to(4 * RIGHT + 2 * OUT)
+            warm = PointLight(4 * DOWN + 2 * OUT, color=ORANGE, intensity=400)
             self.add(warm)
-            self.play(warm.animate.move_to(4 * DOWN + 2 * OUT))
-            self.play(FadeOut(warm))
 
 What the renderers approximate
 ------------------------------

@@ -12,8 +12,7 @@ class TexTemplateFromCLI(Scene):
 
     def construct(self):
         text = MathTex(r"\vv{vb}")
-        self.play(Write(text))
-        self.wait(1)
+        self.add(text)
 
 
 class InCodeTexTemplate(Scene):
@@ -37,5 +36,4 @@ class InCodeTexTemplate(Scene):
         # To use this template in a Tex() or MathTex() object
         # use the keyword argument tex_template
         text = MathTex(r"\vv{vb}", tex_template=myTemplate)
-        self.play(Write(text))
-        self.wait(1)
+        self.add(text)

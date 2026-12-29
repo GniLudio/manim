@@ -10,6 +10,15 @@ A deep dive into Manim's internals
     mobject snapshots. The following applies to all renderers unless stated
     otherwise.
 
+.. warning::
+
+    :class:`.Animation`, :class:`.AnimationGroup`, :class:`.Transform` and :class:`.Wait`
+    are the only animation classes Manim still provides, and they work
+    differently from what this guide describes. The toy example and the parts of this
+    guide about ``ReplacementTransform``, ``Create``,
+    ``FadeOut``, ``.animate`` and ``Scene.wait`` describe classes and methods that
+    have been removed; the example does not run as written.
+
 Introduction
 ------------
 
@@ -52,27 +61,6 @@ it is first added to the scene? Answering this already requires detailed
 knowledge about the render process.). The dot has an updater attached to it, and
 as the circle moves right, the dot moves with it. In the end, all mobjects are
 faded out.
-
-Actually rendering the code yields the following video:
-
-.. manim:: ToyExample
-    :hide_source:
-
-    class ToyExample(Scene):
-        def construct(self):
-            orange_square = Square(color=ORANGE, fill_opacity=0.5)
-            blue_circle = Circle(color=BLUE, fill_opacity=0.5)
-            self.add(orange_square)
-            self.play(ReplacementTransform(orange_square, blue_circle, run_time=3))
-            small_dot = Dot()
-            small_dot.add_updater(lambda mob: mob.next_to(blue_circle, DOWN))
-            self.play(Create(small_dot))
-            self.play(blue_circle.animate.shift(RIGHT))
-            self.wait()
-            self.play(FadeOut(blue_circle, small_dot))
-
-
-For this example, the output (fortunately) coincides with our expectations.
 
 Overview
 --------

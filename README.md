@@ -52,26 +52,21 @@ Manim is an extremely versatile package. The following is an example `Scene` you
 from manim import *
 
 
-class SquareToCircle(Scene):
+class ShowSquare(Scene):
     def construct(self):
-        circle = Circle()
-        square = Square()
-        square.flip(RIGHT)
-        square.rotate(-3 * TAU / 8)
-        circle.set_fill(PINK, opacity=0.5)
-
-        self.play(Create(square))
-        self.play(Transform(square, circle))
-        self.play(FadeOut(square))
+        square = Square()  # create a square
+        square.set_fill(PINK, opacity=0.5)  # set color and transparency
+        self.add(square)  # add the square to the scene
+        self.play(Animation())  # show it for one second
 ```
 
 In order to view the output of this scene, save the code in a file called `example.py`. Then, run the following in a terminal window:
 
 ```sh
-manim -p -ql example.py SquareToCircle
+manim -p -ql example.py ShowSquare
 ```
 
-You should see your native video player program pop up and play a simple scene in which a square is transformed into a circle. You may find some more simple examples within this
+You should see your native video player program pop up and play a simple scene that shows a square for one second. You may find some more simple examples within this
 [GitHub repository](example_scenes). You can also visit the [official gallery](https://docs.manim.community/en/stable/examples.html) for more advanced examples.
 
 Manim also ships with a `%%manim` IPython magic which allows to use it conveniently in JupyterLab (as well as classic Jupyter) notebooks. See the

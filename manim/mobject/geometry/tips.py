@@ -52,6 +52,7 @@ class ArrowTip(VMobject):
     a custom one like this:
 
     .. manim:: CustomTipExample
+        :save_last_frame:
 
         >>> from manim import RegularPolygon, Arrow
         >>> class MyCustomArrowTip(ArrowTip, RegularPolygon):
@@ -64,10 +65,10 @@ class ArrowTip(VMobject):
         ... )
         >>> isinstance(arr.tip, RegularPolygon)
         True
-        >>> from manim import Scene, Create
+        >>> from manim import Scene
         >>> class CustomTipExample(Scene):
         ...     def construct(self):
-        ...         self.play(Create(arr))
+        ...         self.add(arr)
 
     Using a class inherited from :class:`ArrowTip` to get a non-filled
     tip is a shorthand to manually specifying the arrow tip style as follows::

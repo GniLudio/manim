@@ -4,9 +4,6 @@ class DefaultTemplate(Scene):
         circle.set_fill(PINK, opacity=0.5)  # set color and transparency
 
         square = Square()  # create a square
-        square.flip(RIGHT)  # flip horizontally
-        square.rotate(-3 * TAU / 8)  # rotate a certain amount
+        square.next_to(circle, RIGHT)  # place it to the right of the circle
 
-        self.play(Create(square))  # animate the creation of the square
-        self.play(Transform(square, circle))  # interpolate the square into the circle
-        self.play(FadeOut(square))  # fade out animation
+        self.add(circle, square)  # show the shapes on screen

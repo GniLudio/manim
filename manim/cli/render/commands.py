@@ -76,7 +76,7 @@ def _validate_scene_batch_output_name(scene_classes: list[type]) -> None:
     "--timeline-output",
     type=cloup.Path(path_type=Path, dir_okay=False),
     help=(
-        "Save a timeline of the scene's play, wait, section, caption, and sound "
+        "Save a timeline of the scene's play, section, caption, and sound "
         "calls of the render as JSON. Combine with --dry_run to write no media; "
         "plays left out of the output (by -n or skipped sections) are marked as "
         "skipped."

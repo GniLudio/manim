@@ -409,6 +409,7 @@ class ArcBetweenPoints(Arc):
     Example
     -------
     .. manim:: ArcBetweenPointsExample
+      :save_last_frame:
 
       class ArcBetweenPointsExample(Scene):
           def construct(self):
@@ -419,7 +420,7 @@ class ArcBetweenPoints(Arc):
               dot_2_text = Tex("(0,2)").scale(0.5).next_to(dot_2, UP).set_color(BLUE)
               arc= ArcBetweenPoints(start=2 * RIGHT, end=2 * UP, stroke_color=YELLOW)
               self.add(circle, dot_1, dot_2, dot_1_text, dot_2_text)
-              self.play(Create(arc))
+              self.add(arc)
     """
 
     def __init__(
@@ -1161,6 +1162,7 @@ class ArcPolygon(VMobject[ArcBetweenPoints]):
     Examples
     --------
     .. manim:: SeveralArcPolygons
+        :save_last_frame:
 
         class SeveralArcPolygons(Scene):
             def construct(self):
@@ -1175,8 +1177,7 @@ class ArcPolygon(VMobject[ArcBetweenPoints]):
                                             {'angle': 20*DEGREES, 'color': BLUE},
                                             {'radius': 1}])
                 ap_group = VGroup(ap1, ap2, ap3, ap4).arrange()
-                self.play(*[Create(ap) for ap in [ap1, ap2, ap3, ap4]])
-                self.wait()
+                self.add(ap_group)
 
     For further examples see :class:`ArcPolygonFromArcs`.
     """
@@ -1286,11 +1287,12 @@ class ArcPolygonFromArcs(VMobject[Arc]):
     after the arcpolygon has been initialized.
 
     Also both the arcs contained in an :class:`~.ArcPolygonFromArcs`, as well as the
-    arcpolygon itself are drawn, which affects draw time in :class:`~.Create`
-    for example. In most cases the arcs themselves don't
+    arcpolygon itself are drawn, which affects draw time.
+    In most cases the arcs themselves don't
     need to be drawn, in which case they can be passed as invisible.
 
     .. manim:: ArcPolygonExample
+        :save_last_frame:
 
         class ArcPolygonExample(Scene):
             def construct(self):
@@ -1304,13 +1306,13 @@ class ArcPolygonFromArcs(VMobject[Arc]):
                 arc1 = ArcBetweenPoints(b, c, radius=2, **arc_conf)
                 arc2 = ArcBetweenPoints(c, a, radius=2, **arc_conf)
                 reuleaux_tri = ArcPolygonFromArcs(arc0, arc1, arc2, **poly_conf)
-                self.play(FadeIn(reuleaux_tri))
-                self.wait(2)
+                self.add(reuleaux_tri)
 
     The arcpolygon itself can also be hidden so that instead only the contained
     arcs are drawn. This can be used to easily debug arcs or to highlight them.
 
     .. manim:: ArcPolygonExample2
+        :save_last_frame:
 
         class ArcPolygonExample2(Scene):
             def construct(self):
@@ -1324,8 +1326,7 @@ class ArcPolygonFromArcs(VMobject[Arc]):
                 arc1 = ArcBetweenPoints(b, c, radius=2, **arc_conf)
                 arc2 = ArcBetweenPoints(c, a, radius=2, stroke_color=RED)
                 reuleaux_tri = ArcPolygonFromArcs(arc0, arc1, arc2, **poly_conf)
-                self.play(FadeIn(reuleaux_tri))
-                self.wait(2)
+                self.add(reuleaux_tri)
     """
 
     def __init__(self, *arcs: Arc | ArcBetweenPoints, **kwargs: Any) -> None:

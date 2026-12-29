@@ -55,12 +55,11 @@ class Code(VMobject):
             def construct(self):
                 code = '''from manim import Scene, Square
 
-        class FadeInSquare(Scene):
+        class ShowSquare(Scene):
             def construct(self):
                 s = Square()
-                self.play(FadeIn(s))
-                self.play(s.animate.scale(2))
-                self.wait()'''
+                s.scale(2)
+                self.add(s)'''
 
                 rendered_code = Code(
                     code_string=code,
@@ -148,7 +147,6 @@ class Code(VMobject):
                     )
 
                     self.add(rendered_code)
-                    self.wait(2)
     """
 
     _styles_list_cache: list[str] | None = None

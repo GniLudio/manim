@@ -63,6 +63,7 @@ class Polygram(VMobject):
     Examples
     --------
     .. manim:: PolygramExample
+        :save_last_frame:
 
         import numpy as np
 
@@ -73,11 +74,6 @@ class Polygram(VMobject):
                     [[-np.sqrt(3), 1, 0], [0, -2, 0], [np.sqrt(3), 1, 0]],
                 )
                 self.add(hexagram)
-
-                dot = Dot()
-                self.play(MoveAlongPath(dot, hexagram), run_time=5, rate_func=linear)
-                self.remove(dot)
-                self.wait()
     """
 
     def __init__(
@@ -499,6 +495,7 @@ class Star(Polygon):
     Examples
     --------
     .. manim:: StarExample
+        :save_last_frame:
 
         class StarExample(Scene):
             def construct(self):
@@ -506,8 +503,7 @@ class Star(Polygon):
                 star = Star(outer_radius=2, color=RED)
 
                 self.add(pentagram)
-                self.play(Create(star), run_time=3)
-                self.play(FadeOut(star), run_time=2)
+                self.add(star)
 
     .. manim:: DifferentDensitiesExample
         :save_last_frame:
@@ -776,6 +772,7 @@ class Cutout(VMobject):
     Examples
     --------
     .. manim:: CutoutExample
+        :save_last_frame:
 
         class CutoutExample(Scene):
             def construct(self):
@@ -785,8 +782,7 @@ class Cutout(VMobject):
                 s4 = RegularPolygon(5).shift(DOWN + LEFT).scale(0.5)
                 s5 = RegularPolygon(6).shift(UP + LEFT).scale(0.5)
                 c = Cutout(s1, s2, s3, s4, s5, fill_opacity=1, color=BLUE, stroke_color=RED)
-                self.play(Write(c), run_time=4)
-                self.wait()
+                self.add(c)
     """
 
     def __init__(

@@ -54,7 +54,7 @@ class PointLight(Mobject):
         class Lit(ThreeDScene):
             def construct(self) -> None:
                 self.add(Sphere())
-                self.play(self.light.animate.move_to(3 * RIGHT))
+                self.light.move_to(3 * RIGHT)
     """
 
     light_color: Field[ManimColor] = Field()
@@ -94,9 +94,7 @@ class PointLight(Mobject):
         return self
 
     def fade(self, darkness: float = 0.5, family: bool = True) -> Self:
-        """Dim the light (and, with ``family``, the lights among its submobjects):
-        :class:`.FadeOut` turns it off.
-        """
+        """Dim the light (and, with ``family``, the lights among its submobjects)."""
         for mob in self.get_family() if family else [self]:
             if isinstance(mob, PointLight):
                 mob.intensity = mob.intensity * (1 - darkness)

@@ -16,9 +16,10 @@ class TextTest(Scene):
             .scale(2)
             .next_to(text, DOWN)
         )
-        # self.add(text, text2)
-        self.play(Write(text))
-        self.play(Write(text2))
+        self.add(text)
+        self.play(Animation())
+        self.add(text2)
+        self.play(Animation())
         self.interactive_embed()
 
 
@@ -29,8 +30,8 @@ class InteractiveDevelopment(Scene):
         circle.set_stroke(BLUE_E, width=4)
         square = Square()
 
-        self.play(Create(square))
-        self.wait()
+        self.add(square)
+        self.play(Animation())
 
         # This opens an iPython terminal where you can keep writing
         # lines as if they were part of this construct method.
@@ -40,11 +41,13 @@ class InteractiveDevelopment(Scene):
 
         # Try copying and pasting some of the lines below into
         # the interactive shell
-        self.play(ReplacementTransform(square, circle))
-        self.wait()
-        self.play(circle.animate.stretch(4, 0))
-        self.play(Rotate(circle, 90 * DEGREES))
-        self.play(circle.animate.shift(2 * RIGHT).scale(0.25))
+        self.remove(square)
+        self.add(circle)
+        self.play(Animation())
+        circle.stretch(4, 0)
+        self.play(Animation())
+        circle.shift(2 * RIGHT).scale(0.25)
+        self.play(Animation())
 
         # text = Text(
         #     """
@@ -52,10 +55,11 @@ class InteractiveDevelopment(Scene):
         #     is very helpful when developing new scenes
         # """
         # )
-        # self.play(Write(text))
+        # self.add(text)
+        # self.play(Animation())
 
         # # In the interactive shell, you can just type
-        # # play, add, remove, clear, wait, save_state and restore,
+        # # play, add, remove, clear, save_state and restore,
         # # instead of self.play, self.add, self.remove, etc.
 
         # # To interact with the window, type touch().  You can then
@@ -67,7 +71,7 @@ class InteractiveDevelopment(Scene):
 
         # # In principle you can customize a scene to be responsive to
         # # mouse and keyboard interactions
-        # always(circle.move_to, self.mouse_point)
+        # circle.always.move_to(self.mouse_point)
 
 
 class SurfaceExample(ThreeDScene):
@@ -75,7 +79,6 @@ class SurfaceExample(ThreeDScene):
         surface_text = Text("For 3d scenes, try using surfaces")
         surface_text.to_edge(UP)
         self.add_fixed_in_frame_mobjects(surface_text)
-        self.wait(0.1)
 
         def sphere(u: float, v: float, radius: float = 3) -> Point3D:
             return radius * np.array(
@@ -100,7 +103,6 @@ class SurfaceExample(ThreeDScene):
             / "assets"
             / "1280px-Whole_world_-_land_and_oceans.jpg"
         )
-        # Surfaces with the same resolution can be transformed into each other.
         surfaces = [
             Surface(
                 func,
@@ -122,32 +124,27 @@ class SurfaceExample(ThreeDScene):
 
         surface = surfaces[0]
         wireframe = surface.get_wireframe(color=BLUE, stroke_width=0.5)
-        self.play(
-            FadeIn(surface),
-            Create(wireframe, lag_ratio=0.01, run_time=3),
-        )
-        self.play(FadeOut(wireframe))
-        self.play(Rotate(surface, PI / 2), run_time=2)
-        for mob in surfaces[1:]:
-            mob.rotate(PI / 2)
+        self.add(surface, wireframe)
+        self.play(Animation(), run_time=3)
+        self.remove(wireframe)
 
-        self.play(Transform(surface, surfaces[1]), run_time=3)
+        self.remove(surface)
+        self.add(surfaces[1])
+        self.play(Animation(), run_time=3)
+        self.remove(surfaces[1])
 
-        # Move the camera during the transition.
-        self.move_camera(
-            phi=60 * DEGREES,
-            theta=-50 * DEGREES,
-            added_anims=[Transform(surface, surfaces[2])],
-            run_time=3,
-        )
+        # Move the camera while the last surface is shown.
         self.begin_ambient_camera_rotation(rate=-0.1)
+        self.add(surfaces[2])
+        self.play(Animation(), run_time=3)
 
         # Play around with where the light is.
         light_text = Text("You can move around the light source")
         light_text.move_to(surface_text)
-        # Fixed in the frame, but not added: FadeTransform fades it in.
-        light_text.fix_in_frame()
-        self.play(FadeTransform(surface_text, light_text))
-        light = self.camera.light_source
-        self.play(light.animate.move_to(3 * IN), run_time=5)
-        self.play(light.animate.shift(10 * OUT), run_time=5)
+        self.remove(surface_text)
+        self.add_fixed_in_frame_mobjects(light_text)
+        light = self.light
+        light.move_to(3 * IN)
+        self.play(Animation(), run_time=5)
+        light.shift(10 * OUT)
+        self.play(Animation(), run_time=5)

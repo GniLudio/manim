@@ -12,7 +12,6 @@ import srt
 from tqdm import tqdm
 
 from .._config import config, logger
-from ..animation.animation import Wait
 from .frames import frame_count
 from .loop import _Caption, _RunListener, _Section, _Sound
 
@@ -60,7 +59,7 @@ class _Encoder(_RunListener):
             and not manager.scene.skip_animation_preview
             and manager._wants_frame_pixels
         ):
-            manager.file_writer.write_frame(frame.pixels(), repeat=frame.repeat)
+            manager.file_writer.write_frame(frame.pixels())
 
     def play_finished(self, play: _Play) -> None:
         writer = self._manager.file_writer
@@ -118,8 +117,7 @@ class _Preview(_RunListener):
             return
         # Shown where the renderer drew it, without reading its pixels back.
         drawn = frame.drawn()
-        # A frozen frame stays for the whole play; others until the next frame.
-        until = frame.play.run_time if frame.play.frozen else frame.offset
+        until = frame.offset
         preview.present(drawn)
         # Shown once; the window keeps handling its events until the frame's time.
         while (remaining := until - (time.monotonic() - self._start)) > 0:
@@ -155,7 +153,7 @@ class _FrameRequests(_RunListener):
         def start(index: int) -> float:
             return offset + index / rate
 
-        end = frame.index + frame.repeat
+        end = frame.index + 1
         times, limit = self._times, start(end)
         while self._next < len(times) and times[self._next] < limit:
             requested = times[self._next]
@@ -175,7 +173,7 @@ class _FrameRequests(_RunListener):
 
 
 class _Progress(_RunListener):
-    """Show a progress bar for each play, except for frozen waits.
+    """Show a progress bar for each play.
 
     The bar counts the play's frames, as the run loop steps through them; a play
     whose frames are not observed jumps to its last frame in one step.
@@ -186,25 +184,13 @@ class _Progress(_RunListener):
         self._bar: tqdm[float] | None = None
 
     def play_started(self, play: _Play) -> None:
-        if play.frozen:
-            # A frozen wait has a single frame; a bar would stop at 1/N.
-            return
-        stop_condition = _stop_condition(play)
-        if stop_condition is not None:
-            # Ends when the condition holds: show the frames without a total.
-            description = f"Waiting for {stop_condition.__name__}"
-            total = None
-        else:
-            animations = play.animations
-            if len(animations) == 1 and isinstance(animations[0], Wait):
-                description = f"Waiting {play.index}"
-            else:
-                description = f"Animation {play.index}" + "".join(
-                    [": ", str(animations[0]), ", etc." if len(animations) > 1 else ""]
-                    if animations
-                    else []
-                )
-            total = frame_count(play.run_time, self._manager.session_spec.frame_rate)
+        description = f"Animation {play.index}: {play.animation}"
+        # A play with a stop condition can end any time: show its frames without a total.
+        total = (
+            frame_count(play.run_time, self._manager.session_spec.frame_rate)
+            if play.stop_condition is None
+            else None
+        )
         self._bar = tqdm(
             total=total,
             desc=description,
@@ -217,9 +203,7 @@ class _Progress(_RunListener):
     def frame(self, frame: _Frame) -> None:
         if self._bar is not None:
             # The frames of the play up to and including this one.
-            self._bar.update(
-                frame.index + frame.repeat - frame.play.first_frame - self._bar.n
-            )
+            self._bar.update(frame.index + 1 - frame.play.first_frame - self._bar.n)
 
     def play_finished(self, play: _Play) -> None:
         if self._bar is not None:
@@ -228,10 +212,3 @@ class _Progress(_RunListener):
 
     def play_failed(self, play: _Play) -> None:
         self.play_finished(play)
-
-
-def _stop_condition(play: _Play) -> Callable[[], bool] | None:
-    """The stop condition of a play that is a single wait with one, else None."""
-    if len(play.animations) == 1 and isinstance(play.animations[0], Wait):
-        return play.animations[0].stop_condition
-    return None

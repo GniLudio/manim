@@ -1,4 +1,4 @@
-"""Experimental timeline of the play, wait, section, caption, and sound calls of a scene."""
+"""Experimental timeline of the play, section, caption, and sound calls of a scene."""
 
 from __future__ import annotations
 

@@ -16,21 +16,6 @@ Animations
 
 .. inheritance-diagram::
    manim.animation.animation
-   manim.animation.changing
-   manim.animation.composition
-   manim.animation.creation
-   manim.animation.fading
-   manim.animation.growing
-   manim.animation.indication
-   manim.animation.movement
-   manim.animation.numbers
-   manim.animation.rotation
-   manim.animation.specialized
-   manim.animation.speedmodifier
-   manim.animation.transform
-   manim.animation.transform_matching_parts
-   manim.animation.updaters.mobject_update_utils
-   manim.animation.updaters.update
    :parts: 1
    :top-classes: manim.animation.animation.Animation
 

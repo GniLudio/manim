@@ -41,39 +41,38 @@ Install SnakeViz:
 
 cProfile is included with in Python's standard library and does not need to be installed.
 
-Suppose we want to profile ``SquareToCircle``. Then we add and save the following code
-to ``square_to_circle.py``:
+Suppose we want to profile ``ShowSquare``. Then we add and save the following code
+to ``show_square.py``:
 
 .. code-block:: python
 
     from manim import *
 
 
-    class SquareToCircle(Scene):
+    class ShowSquare(Scene):
         def construct(self):
             s = Square()
-            c = Circle()
             self.add(s)
-            self.play(Transform(s, c))
+            self.play(Animation())
 
 
     with tempconfig({"quality": "medium_quality", "disable_caching": True}):
-        scene = SquareToCircle()
+        scene = ShowSquare()
         scene.render()
 
 Now run the following in the terminal:
 
 .. code-block:: bash
 
-   python -m cProfile -o square_to_circle.txt square_to_circle.py
+   python -m cProfile -o show_square.txt show_square.py
 
-This will create a file called ``square_to_circle.txt``.
+This will create a file called ``show_square.txt``.
 
 Now, we can run SnakeViz on the profile file:
 
 .. code-block:: bash
 
-   snakeviz square_to_circle.txt
+   snakeviz show_square.txt
 
 A browser window or tab will open with a visualization of the profile, which should
 look something like this:

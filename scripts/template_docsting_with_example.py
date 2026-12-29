@@ -49,19 +49,19 @@ class SomeClass:
 
     Examples
     --------
-    .. manim:: AddTextLetterByLetterScene
+    .. manim:: TextScene
         :save_last_frame:
 
-        class AddTextLetterByLetterScene(Scene):
+        class TextScene(Scene):
             def construct(self):
                 t = Text("Hello World word by word")
-                self.play(AddTextWordByWord(t))
+                self.add(t)
 
 
 
     See Also
     --------
-    :class:`Create`, :class:`~.ShowPassingFlash`
+    :class:`~.Animation`
 
     References
     ----------

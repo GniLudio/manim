@@ -33,48 +33,7 @@ STRAIGHT_PATH_THRESHOLD = 0.01
 
 
 def straight_path() -> PathFuncType:
-    """Simplest path function. Each point in a set goes in a straight path toward its destination.
-
-    Examples
-    --------
-
-    .. manim :: StraightPathExample
-
-        class StraightPathExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.straight_path(),
-                        run_time=2,
-                    )
-                )
-                self.wait()
-
-    """
+    """Simplest path function. Each point in a set goes in a straight path toward its destination."""
     return interpolate
 
 
@@ -93,51 +52,6 @@ def path_along_circles(
         The centers of each point's quasicircle to rotate around.
     axis
         The axis of rotation.
-
-    Examples
-    --------
-
-    .. manim :: PathAlongCirclesExample
-
-        class PathAlongCirclesExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                circle_center = Dot(3 * LEFT)
-                self.add(circle_center)
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.path_along_circles(
-                            2 * PI, circle_center.get_center()
-                        ),
-                        run_time=3,
-                    )
-                )
-                self.wait()
-
     """
     unit_axis = normalize(axis, fall_back=OUT)
 
@@ -166,46 +80,6 @@ def path_along_arc(arc_angle: float, axis: Vector3DLike = OUT) -> PathFuncType:
         The angle each point traverses around a circular arc.
     axis
         The axis of rotation.
-
-    Examples
-    --------
-
-    .. manim :: PathAlongArcExample
-
-        class PathAlongArcExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.path_along_arc(TAU * 2 / 3),
-                        run_time=3,
-                    )
-                )
-                self.wait()
-
     """
     if abs(arc_angle) < STRAIGHT_PATH_THRESHOLD:
         return straight_path()
@@ -225,94 +99,12 @@ def path_along_arc(arc_angle: float, axis: Vector3DLike = OUT) -> PathFuncType:
 
 
 def clockwise_path() -> PathFuncType:
-    """This function transforms each point by moving clockwise around a half circle.
-
-    Examples
-    --------
-
-    .. manim :: ClockwisePathExample
-
-        class ClockwisePathExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.clockwise_path(),
-                        run_time=2,
-                    )
-                )
-                self.wait()
-
-    """
+    """This function transforms each point by moving clockwise around a half circle."""
     return path_along_arc(-np.pi)
 
 
 def counterclockwise_path() -> PathFuncType:
-    """This function transforms each point by moving counterclockwise around a half circle.
-
-    Examples
-    --------
-
-    .. manim :: CounterclockwisePathExample
-
-        class CounterclockwisePathExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.counterclockwise_path(),
-                        run_time=2,
-                    )
-                )
-                self.wait()
-
-    """
+    """This function transforms each point by moving counterclockwise around a half circle."""
     return path_along_arc(np.pi)
 
 
@@ -325,46 +117,6 @@ def spiral_path(angle: float, axis: Vector3DLike = OUT) -> PathFuncType:
         The angle each point traverses around a spiral.
     axis
         The axis of rotation.
-
-    Examples
-    --------
-
-    .. manim :: SpiralPathExample
-
-        class SpiralPathExample(Scene):
-            def construct(self):
-                colors = [RED, GREEN, BLUE]
-
-                starting_points = VGroup(
-                    *[
-                        Dot(LEFT + pos, color=color)
-                        for pos, color in zip([UP, DOWN, LEFT], colors)
-                    ]
-                )
-
-                finish_points = VGroup(
-                    *[
-                        Dot(RIGHT + pos, color=color)
-                        for pos, color in zip([ORIGIN, UP, DOWN], colors)
-                    ]
-                )
-
-                self.add(starting_points)
-                self.add(finish_points)
-                for dot in starting_points:
-                    self.add(TracedPath(dot.get_center, stroke_color=dot.get_color()))
-
-                self.wait()
-                self.play(
-                    Transform(
-                        starting_points,
-                        finish_points,
-                        path_func=utils.paths.spiral_path(2 * TAU),
-                        run_time=5,
-                    )
-                )
-                self.wait()
-
     """
     if abs(angle) < STRAIGHT_PATH_THRESHOLD:
         return straight_path()

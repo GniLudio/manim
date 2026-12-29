@@ -1,7 +1,7 @@
 Export a scene timeline
 =======================
 
-A *timeline* lists the play, wait, section, caption, and sound calls of a scene,
+A *timeline* lists the play, section, caption, and sound calls of a scene,
 with the scene time at which each call happened and the line of code that made
 it. Manim can record a timeline while it renders a scene, or while it
 :doc:`evaluates <evaluation>` the scene without rendering, which is much faster.
@@ -17,14 +17,15 @@ Save this as ``example.py`` and run it with ``python example.py``:
 
 .. code-block:: python
 
-    from manim import Circle, Create, Manager, Scene, tempconfig
+    from manim import Animation, Circle, Manager, Scene, tempconfig
 
 
     class Example(Scene):
         def construct(self):
             self.next_section("intro")
-            self.play(Create(Circle()), run_time=0.5, subcaption="A circle")
-            self.wait(0.25)
+            circle = Circle()
+            self.add(circle)
+            self.play(Animation(), run_time=0.75, subcaption="A circle")
 
 
     with tempconfig({"frame_rate": 4}):
@@ -40,9 +41,8 @@ This prints:
 .. code-block:: text
 
     section 0.0 None
-    play 0.0 0.5
-    caption 0.0 0.5
-    wait 0.5 0.75
+    play 0.0 0.75
+    caption 0.0 0.75
 
 Pass ``capture_timeline=True`` to :meth:`.Manager.evaluate` or
 :meth:`.Manager.render`, then read :attr:`.Manager.timeline`. The
@@ -99,20 +99,14 @@ timeline written by the Python example above, with the hash shortened:
         {"kind": "section", "start": 0.0, "name": "intro",
          "type": "default.normal", "skip_animations": false,
          "source": {"path": "example.py", "line": 6}},
-        {"kind": "play", "start": 0.0, "end": 0.5, "run_time": 0.5,
+        {"kind": "play", "start": 0.0, "end": 0.75, "run_time": 0.75,
          "frozen": false,
-         "animations": [{"type": "manim.animation.creation.Create",
-                         "run_time": 0.5}],
+         "animations": [{"type": "manim.animation.animation.Animation",
+                         "run_time": 0.75}],
          "skipped": false,
-         "source": {"path": "example.py", "line": 7}},
-        {"kind": "caption", "start": 0.0, "end": 0.5, "content": "A circle",
-         "source": {"path": "example.py", "line": 7}},
-        {"kind": "wait", "start": 0.5, "end": 0.75, "run_time": 0.25,
-         "frozen": true,
-         "animations": [{"type": "manim.animation.animation.Wait",
-                         "run_time": 0.25}],
-         "skipped": false,
-         "source": {"path": "example.py", "line": 8}}
+         "source": {"path": "example.py", "line": 9}},
+        {"kind": "caption", "start": 0.0, "end": 0.75, "content": "A circle",
+         "source": {"path": "example.py", "line": 9}}
       ]
     }
 
@@ -142,7 +136,7 @@ Top-level fields
     ``path`` (the file name) and the ``sha256`` hash of its contents. ``null``
     if the scene class has no source file.
 ``entries``
-    One entry for each play, wait, section, caption, and sound call, in the order
+    One entry for each play, section, caption, and sound call, in the order
     in which the calls were made. Captions passed to ``play()`` with
     ``subcaption=...`` follow their play entry.
 
@@ -157,20 +151,19 @@ example from code run with ``exec()``.
 
 The other fields depend on the kind:
 
-``play`` and ``wait``
+``play``
     ``end``
         The scene time when the call ended. It can differ from ``start +
-        run_time`` because animations are rounded to whole frames, and because
-        a stop condition can end a wait early.
+        run_time`` because animations are rounded to whole frames,
+        and because a wait with a stop condition can end early.
     ``run_time``
         The requested run time.
     ``frozen``
-        ``true`` for a wait that shows a single unchanging frame, such as
-        ``self.wait()`` without updaters. Manim draws such a wait once and repeats
-        that frame.
+        Always ``false``. Timelines of earlier versions have entries of kind
+        ``wait``, for which it can be ``true``.
     ``animations``
-        The animations of the call, each with its ``type`` (class name) and
-        ``run_time``. A wait has a single :class:`.Wait` animation.
+        A list with the animation of the call: its ``type`` (class name) and
+        ``run_time``. Timelines of earlier versions can list several.
     ``skipped``
         ``true`` if the call is left out of the rendered output, for example
         because of the ``-n`` option or a section with ``skip_animations=True``.

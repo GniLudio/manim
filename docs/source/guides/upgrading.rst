@@ -3,6 +3,93 @@ Upgrading from Manim 0.22
 
 This page lists what code written for Manim 0.22 needs to change.
 
+Only ``Animation``, ``AnimationGroup``, ``Transform`` and ``Wait`` are left
+---------------------------------------------------------------------------
+
+All animations except :class:`.Animation`, :class:`.AnimationGroup`, :class:`.Transform`
+and :class:`.Wait` are removed: ``Create``, ``FadeIn``, ``Succession``, ``Add`` and all others.
+On its own, :class:`.Animation` is a placeholder that changes nothing.
+
+:class:`.Animation` no longer takes a mobject, so write ``Animation()`` instead of
+``Animation(mobject)``. The attributes ``mobject`` and ``starting_mobject`` are removed,
+with the methods that used them: ``interpolate_mobject``, ``interpolate_submobject``,
+``create_starting_mobject``, ``get_all_mobjects``, ``get_all_families_zipped``,
+``update_mobjects`` and ``get_all_mobjects_to_update``. To animate a mobject, subclass
+:class:`.Animation`, keep the mobject yourself and override
+:meth:`.Animation.interpolate`:
+
+.. code-block:: python
+
+    class MoveRight(Animation):
+        def __init__(self, mobject, **kwargs):
+            super().__init__(**kwargs)
+            self.mobject = mobject
+
+        def begin(self):
+            self.start = self.mobject.get_center()
+
+        def interpolate(self, alpha):
+            self.mobject.move_to(self.start + alpha * RIGHT)
+
+A :class:`.Wait` lasts as long as the ``run_time`` of its play: write
+``self.play(Wait(), run_time=2)`` instead of ``self.play(Wait(2))``. Its
+``stop_condition`` argument is keyword-only, and ``frozen_frame`` is removed.
+
+The animations of an :class:`.AnimationGroup` have no run times of their own. Pass their
+proportions as ``durations`` instead, and the length of the whole group as the
+``run_time`` of the play: write
+``self.play(AnimationGroup(a, b, durations=[1, 2]), run_time=3)``. The ``rate_func`` of the
+play applies to the group as a whole. The ``group`` argument is removed.
+
+The mobject of a :class:`.Transform` keeps its place in the scene and the target is never
+added; the ``replace_mobject_with_target_in_scene`` argument is removed. The ``path_func``
+and ``path_arc`` arguments are keyword-only.
+
+Playing an animation no longer adds mobjects to the scene or removes them. Call
+:meth:`.Scene.add` before the play and :meth:`.Scene.remove` after it. The ``introducer``
+and ``remover`` arguments of :class:`.Animation`, ``Animation.is_introducer``,
+``Animation.is_remover``, ``Animation.clean_up_from_scene`` and
+``Scene.add_mobjects_from_animations`` are removed.
+
+The ``lag_ratio`` argument of :class:`.Animation` and ``Animation.get_sub_alpha`` are
+removed. The ``reverse_rate_function`` argument
+is removed as well; pass a reversed function instead, such as
+``rate_func=lambda t: smooth(1 - t)``.
+
+A play has exactly one animation: :meth:`.Scene.play` and :meth:`.Manager.play` no longer
+take several animations or a list of them. To play several at once, put them into an
+:class:`.AnimationGroup`. ``Scene.animations`` is now ``Scene.animation``, ``Scene.begin_animations`` is
+``Scene.begin_animation``, and ``Scene.compile_animations`` is removed.
+
+``run_time`` and ``rate_func`` belong to :meth:`.Scene.play`: write
+``self.play(animation, run_time=2)`` instead of passing them to the animation. The attributes and the methods ``Animation.set_run_time``, ``get_run_time``,
+``set_rate_func`` and ``get_rate_func`` are removed, as is ``Scene.get_run_time``. In your
+own animations, the ``alpha`` of :meth:`.Animation.interpolate` already includes
+the rate function, so do not apply it again.
+
+The ``suspend_mobject_updating`` argument is removed: the updaters of all mobjects keep
+running during the play. To stop them, call :meth:`.Mobject.suspend_updating` before
+the play and :meth:`.Mobject.resume_updating` after it.
+
+What was built on them is removed as well:
+
+- ``Mobject.animate`` and ``override_animate``,
+- animation overrides: ``override_animation``, ``Mobject.add_animation_override``,
+  ``Mobject.animation_override_for`` and the ``use_override`` argument of
+  :class:`.Animation`; subclass the animation instead,
+- ``Scene.wait``, ``Scene.pause`` and ``Scene.wait_until``; to hold the scene, call
+  ``scene.play(Wait(), run_time=...)``, with a ``stop_condition`` instead of
+  ``wait_until``,
+- the updater helpers (``always_redraw``, ``always_shift``, ``always_rotate``,
+  ``turn_animation_into_updater``, ...), ``TracedPath`` and ``AnimatedBoundary``; use
+  :meth:`.Mobject.add_updater`,
+- ``ManimBanner.create`` and ``expand``, ``Table.create``, ``BraceLabel.creation_anim``,
+  ``StreamLines.create``, ``start_animation`` and ``end_animation``,
+- ``ThreeDScene.move_camera`` and the zoom animations of :class:`.ZoomedScene`,
+- the methods of :class:`.VectorScene` and :class:`.LinearTransformationScene` that
+  play animations, such as ``apply_matrix``, and the ``animate`` arguments of the others
+  and of :meth:`.Camera.auto_zoom`.
+
 Mobject arrays are replaced, not changed in place
 -------------------------------------------------
 
@@ -249,8 +336,7 @@ default; ``Cube(material=...)`` and ``faces_config={"material": ...}`` set anoth
   :class:`.Group`: :class:`.Cube`, :class:`.Prism`, :class:`.Polyhedron` and
   ``polyhedron.faces`` are groups, not :class:`.VGroup` instances. The styling
   methods of groups (``set_fill``, ``set_stroke``, ``set_color``, ``set_opacity``,
-  ``match_style``, ...) work on them as before, and so do ``Create`` and
-  ``Write``. Methods of paths (``get_vertices``, ``point_from_proportion``, ...)
+  ``match_style``, ...) work on them as before. Methods of paths (``get_vertices``, ``point_from_proportion``, ...)
   do not; a face's corners are its ``points``.
 - :class:`.Graph` and :class:`.DiGraph` are groups too, so their vertices can be
   meshes (polyhedra use :class:`.Dot3D`).
@@ -259,8 +345,7 @@ default; ``Cube(material=...)`` and ``faces_config={"material": ...}`` set anoth
   ``stroke_opacity``) and the other arguments of :class:`.PolygonFace`; other
   keys raise a ``TypeError``. The defaults (outlines 4 wide in the fill color) are
   in ``Polyhedron.default_faces_config``.
-- A face is transformed only into a face with as many corners; ``Create`` shows a
-  face at once instead of drawing its outline.
+- A face is transformed only into a face with as many corners.
 
 .. _upgrading-renderers:
 
@@ -357,7 +442,7 @@ Renderers only draw (see :class:`.Renderer`). These methods are gone:
      - Nothing: :meth:`.Manager.render` finishes the movie and saves the last
        frame.
    * - ``renderer.freeze_current_frame(duration)``, ``renderer.add_frame(...)``
-     - :meth:`.Scene.pause` (a frozen :meth:`.Scene.wait`)
+     - ``scene.play(Wait(), run_time=duration)``
    * - ``renderer.update_skipping_status()``
      - Nothing: each play checks whether it is part of the output.
    * - ``renderer.show_frame(scene)``
@@ -557,7 +642,7 @@ plain :class:`.Scene` has no light).
     class Lit(ThreeDScene):
         def construct(self):
             self.add(Sphere())
-            self.play(self.light.animate.move_to(3 * IN))
+            self.light.move_to(3 * IN)
             self.add(PointLight(2 * UP, color=YELLOW))
 
 .. list-table::

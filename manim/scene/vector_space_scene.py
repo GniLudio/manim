@@ -9,8 +9,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
-from manim.animation.creation import DrawBorderThenFill, Group
-from manim.mobject.geometry.arc import Dot
 from manim.mobject.geometry.line import Arrow, Line, Vector
 from manim.mobject.geometry.polygram import Rectangle
 from manim.mobject.graphing.coordinate_systems import Axes, NumberPlane
@@ -18,18 +16,11 @@ from manim.mobject.text.tex_mobject import MathTex, Tex
 from manim.utils.config_ops import update_dict_recursively
 
 from .._config import config
-from ..animation.animation import Animation
-from ..animation.creation import Create, Write
-from ..animation.fading import FadeOut
-from ..animation.growing import GrowArrow
-from ..animation.transform import ApplyFunction, ApplyPointwiseFunction, Transform
 from ..constants import *
-from ..mobject.matrix import Matrix
 from ..mobject.mobject import Mobject
-from ..mobject.types.vectorized_mobject import VGroup, VMobject
+from ..mobject.types.vectorized_mobject import VGroup
 from ..scene.scene import Scene
 from ..utils.color import (
-    BLACK,
     BLUE_D,
     GREEN_C,
     GREY,
@@ -39,18 +30,13 @@ from ..utils.color import (
     ManimColor,
     ParsableManimColor,
 )
-from ..utils.rate_functions import rush_from, rush_into
-from ..utils.space_ops import angle_of_vector
 
 if TYPE_CHECKING:
     from typing import Self
 
     from manim.typing import (
         ManimTextLabel,
-        MappingFunction,
         Point3D,
-        Point3DLike,
-        Vector2DLike,
         Vector3D,
         Vector3DLike,
     )
@@ -72,14 +58,12 @@ class VectorScene(Scene):
         super().__init__(**kwargs)
         self.basis_vector_stroke_width = basis_vector_stroke_width
 
-    def add_plane(self, animate: bool = False, **kwargs: Any) -> NumberPlane:
+    def add_plane(self, **kwargs: Any) -> NumberPlane:
         """
         Adds a NumberPlane object to the background.
 
         Parameters
         ----------
-        animate
-            Whether or not to animate the addition of the plane via Create.
         **kwargs
             Any valid keyword arguments accepted by NumberPlane.
 
@@ -89,14 +73,11 @@ class VectorScene(Scene):
             The NumberPlane object.
         """
         plane = NumberPlane(**kwargs)
-        if animate:
-            self.play(Create(plane, lag_ratio=0.5))
         self.add(plane)
         return plane
 
     def add_axes(
         self,
-        animate: bool = False,
         color: ParsableManimColor | Iterable[ParsableManimColor] = WHITE,
     ) -> Axes:
         """
@@ -104,14 +85,10 @@ class VectorScene(Scene):
 
         Parameters
         ----------
-        animate
-            Whether or not to animate the addition of the axes through Create.
         color
             The color of the axes. Defaults to WHITE.
         """
         axes = Axes(color=color, axis_config={"unit_size": 1})
-        if animate:
-            self.play(Create(axes))
         self.add(axes)
         return axes
 
@@ -167,7 +144,6 @@ class VectorScene(Scene):
         self,
         vector: Arrow | Vector3DLike,
         color: ParsableManimColor | Iterable[ParsableManimColor] = PURE_YELLOW,
-        animate: bool = True,
         **kwargs: Any,
     ) -> Arrow:
         """
@@ -184,10 +160,6 @@ class VectorScene(Scene):
             This is only taken into consideration if
             'vector' is not an Arrow. Defaults to YELLOW.
 
-        animate
-            Whether or not to animate the addition of the vector
-            by using GrowArrow
-
         **kwargs
             Any valid keyword argument of Arrow.
             These are only considered if vector is not
@@ -200,32 +172,8 @@ class VectorScene(Scene):
         """
         if not isinstance(vector, Arrow):
             vector = Vector(np.asarray(vector), color=color, **kwargs)
-        if animate:
-            self.play(GrowArrow(vector))
         self.add(vector)
         return vector
-
-    def write_vector_coordinates(self, vector: Vector, **kwargs: Any) -> Matrix:
-        """
-        Returns a column matrix indicating the vector coordinates,
-        after writing them to the screen.
-
-        Parameters
-        ----------
-        vector
-            The arrow representing the vector.
-
-        **kwargs
-            Any valid keyword arguments of :meth:`~.Vector.coordinate_label`:
-
-        Returns
-        -------
-        :class:`.Matrix`
-            The column matrix representing the vector.
-        """
-        coords: Matrix = vector.coordinate_label(**kwargs)
-        self.play(Write(coords))
-        return coords
 
     def get_basis_vectors(
         self,
@@ -358,12 +306,11 @@ class VectorScene(Scene):
         self,
         vector: Vector,
         label: ManimTextLabel | str,
-        animate: bool = True,
         **kwargs: Any,
     ) -> ManimTextLabel:
         """
-        Shortcut method for creating, and animating the addition of
-        a label for the vector.
+        Shortcut method for creating a label for the vector and adding
+        it to the scene.
 
         Parameters
         ----------
@@ -372,9 +319,6 @@ class VectorScene(Scene):
 
         label
             The rendered label mobject or the string used to create one.
-
-        animate
-            Whether or not to animate the labelling w/ Write
 
         **kwargs
             Any valid keyword argument of get_vector_label
@@ -385,8 +329,6 @@ class VectorScene(Scene):
             The rendered label mobject.
         """
         mathtex_label = self.get_vector_label(vector, label, **kwargs)
-        if animate:
-            self.play(Write(mathtex_label, run_time=1))
         self.add(mathtex_label)
         return mathtex_label
 
@@ -409,176 +351,6 @@ class VectorScene(Scene):
         y_coord.next_to(y_line, np.sign(vector[0]) * RIGHT)
         y_coord.set_color(Y_COLOR)
         return y_coord
-
-    def coords_to_vector(
-        self,
-        vector: Vector2DLike,
-        coords_start: Point3DLike = 2 * RIGHT + 2 * UP,
-        clean_up: bool = True,
-    ) -> None:
-        """
-        This method writes the vector as a column matrix (henceforth called the label),
-        takes the values in it one by one, and form the corresponding
-        lines that make up the x and y components of the vector. Then, an
-        Vector() based vector is created between the lines on the Screen.
-
-        Parameters
-        ----------
-        vector
-            The vector to show.
-
-        coords_start
-            The starting point of the location of
-            the label of the vector that shows it
-            numerically.
-            Defaults to 2 * RIGHT + 2 * UP or (2,2)
-
-        clean_up
-            Whether or not to remove whatever
-            this method did after it's done.
-
-        """
-        starting_mobjects = list(self.mobjects)
-        array = Matrix(vector)
-        array.shift(coords_start)
-        arrow = Vector(vector)
-        x_line = Line(ORIGIN, vector[0] * RIGHT)
-        y_line = Line(x_line.get_end(), arrow.get_end())
-        x_line.set_color(X_COLOR)
-        y_line.set_color(Y_COLOR)
-        mob_matrix = array.get_mob_matrix()
-        x_coord = mob_matrix[0][0]
-        y_coord = mob_matrix[1][0]
-
-        self.play(Write(array, run_time=1))
-        self.wait()
-        self.play(
-            ApplyFunction(
-                lambda x: self.position_x_coordinate(x, x_line, vector),  # type: ignore[arg-type]
-                x_coord,
-            ),
-        )
-        self.play(Create(x_line))
-        animations = [
-            ApplyFunction(
-                lambda y: self.position_y_coordinate(y, y_line, vector),  # type: ignore[arg-type]
-                y_coord,
-            ),
-            FadeOut(array.get_brackets()),
-        ]
-        self.play(*animations)
-        # TODO: Can we delete the line below? I don't think it have any purpose.
-        # y_coord, _ = (anim.mobject for anim in animations)
-        self.play(Create(y_line))
-        self.play(Create(arrow))
-        self.wait()
-        if clean_up:
-            self.clear()
-            self.add(*starting_mobjects)
-
-    def vector_to_coords(
-        self,
-        vector: Vector3DLike,
-        integer_labels: bool = True,
-        clean_up: bool = True,
-    ) -> tuple[Matrix, Line, Line]:
-        """
-        This method displays vector as a Vector() based vector, and then shows
-        the corresponding lines that make up the x and y components of the vector.
-        Then, a column matrix (henceforth called the label) is created near the
-        head of the Vector.
-
-        Parameters
-        ----------
-        vector
-            The vector to show.
-
-        integer_labels
-            Whether or not to round the value displayed.
-            in the vector's label to the nearest integer
-
-        clean_up
-            Whether or not to remove whatever
-            this method did after it's done.
-
-        """
-        starting_mobjects = list(self.mobjects)
-        show_creation = False
-        if isinstance(vector, Arrow):
-            arrow = vector
-            vector = arrow.get_end()[:2]
-        else:
-            arrow = Vector(vector)
-            show_creation = True
-        array = arrow.coordinate_label(integer_labels=integer_labels)
-        x_line = Line(ORIGIN, vector[0] * RIGHT)
-        y_line = Line(x_line.get_end(), arrow.get_end())
-        x_line.set_color(X_COLOR)
-        y_line.set_color(Y_COLOR)
-        temp = array.get_entries()
-        x_coord = temp.submobjects[0]
-        y_coord = temp.submobjects[1]
-        x_coord_start = self.position_x_coordinate(x_coord.copy(), x_line, vector)
-        y_coord_start = self.position_y_coordinate(y_coord.copy(), y_line, vector)
-        brackets = array.get_brackets()
-
-        if show_creation:
-            self.play(Create(arrow))
-        self.play(Create(x_line), Write(x_coord_start), run_time=1)
-        self.play(Create(y_line), Write(y_coord_start), run_time=1)
-        self.wait()
-        self.play(
-            Transform(x_coord_start, x_coord, lag_ratio=0),
-            Transform(y_coord_start, y_coord, lag_ratio=0),
-            Write(brackets, run_time=1),
-        )
-        self.wait()
-
-        self.remove(x_coord_start, y_coord_start, brackets)
-        self.add(array)
-        if clean_up:
-            self.clear()
-            self.add(*starting_mobjects)
-        return array, x_line, y_line
-
-    def show_ghost_movement(self, vector: Arrow | Vector2DLike | Vector3DLike) -> None:
-        """
-        This method plays an animation that partially shows the entire plane moving
-        in the direction of a particular vector. This is useful when you wish to
-        convey the idea of mentally moving the entire plane in a direction, without
-        actually moving the plane.
-
-        Parameters
-        ----------
-        vector
-            The vector which indicates the direction of movement.
-        """
-        if isinstance(vector, Arrow):
-            vector = vector.get_end() - vector.get_start()
-        else:
-            vector = np.asarray(vector)
-            if len(vector) == 2:
-                vector = np.append(np.array(vector), 0.0)
-        vector_cleaned: Vector3D = vector
-
-        x_max = int(config.frame_x_radius + abs(vector_cleaned[0]))
-        y_max = int(config.frame_y_radius + abs(vector_cleaned[1]))
-        # TODO:
-        # I think that this should be a VGroup instead of a VMobject.
-        dots = VMobject(
-            *(  # type: ignore[arg-type]
-                Dot(x * RIGHT + y * UP)
-                for x in range(-x_max, x_max)
-                for y in range(-y_max, y_max)
-            )
-        )
-        dots.set_fill(BLACK, opacity=0)
-        dots_halfway = dots.copy().shift(vector_cleaned / 2).set_fill(WHITE, 1)
-        dots_end = dots.copy().shift(vector_cleaned)
-
-        self.play(Transform(dots, dots_halfway, rate_func=rush_into))
-        self.play(Transform(dots, dots_end, rate_func=rush_from))
-        self.remove(dots)
 
 
 class LinearTransformationScene(VectorScene):
@@ -613,6 +385,7 @@ class LinearTransformationScene(VectorScene):
     -------
 
     .. manim:: LinearTransformationSceneExample
+        :save_last_frame:
 
         class LinearTransformationSceneExample(LinearTransformationScene):
             def __init__(self, **kwargs):
@@ -624,9 +397,7 @@ class LinearTransformationScene(VectorScene):
                 )
 
             def construct(self):
-                matrix = [[1, 1], [0, 1]]
-                self.apply_matrix(matrix)
-                self.wait()
+                self.add_vector([2, 1])
     """
 
     def __init__(
@@ -844,16 +615,13 @@ class LinearTransformationScene(VectorScene):
         square.move_to(self.plane.coords_to_point(0, 0), DL)
         return square
 
-    def add_unit_square(self, animate: bool = False, **kwargs: Any) -> Self:
+    def add_unit_square(self, **kwargs: Any) -> Self:
         """
         Adds a unit square to the scene via
         self.get_unit_square.
 
         Parameters
         ----------
-        animate
-            Whether or not to animate the addition
-            with DrawBorderThenFill.
         **kwargs
             Any valid keyword arguments of
             self.get_unit_square()
@@ -864,11 +632,6 @@ class LinearTransformationScene(VectorScene):
             The unit square.
         """
         square = self.get_unit_square(**kwargs)
-        if animate:
-            self.play(
-                DrawBorderThenFill(square),
-                Animation(Group(*self.moving_vectors)),
-            )
         self.add_transformable_mobject(square)
         self.bring_to_front(*self.moving_vectors)
         self.square = square
@@ -878,7 +641,6 @@ class LinearTransformationScene(VectorScene):
         self,
         vector: Arrow | list | tuple | np.ndarray,
         color: ParsableManimColor = PURE_YELLOW,
-        animate: bool = False,
         **kwargs: Any,
     ) -> Arrow:
         """
@@ -904,32 +666,9 @@ class LinearTransformationScene(VectorScene):
         Arrow
             The arrow representing the vector.
         """
-        vector = super().add_vector(vector, color=color, animate=animate, **kwargs)
+        vector = super().add_vector(vector, color=color, **kwargs)
         self.moving_vectors.append(vector)
         return vector
-
-    def write_vector_coordinates(self, vector: Vector, **kwargs: Any) -> Matrix:
-        """
-        Returns a column matrix indicating the vector coordinates,
-        after writing them to the screen, and adding them to the
-        special list self.foreground_mobjects
-
-        Parameters
-        ----------
-        vector
-            The arrow representing the vector.
-
-        **kwargs
-            Any valid keyword arguments of VectorScene.write_vector_coordinates
-
-        Returns
-        -------
-        Matrix
-            The column matrix representing the vector.
-        """
-        coords = super().write_vector_coordinates(vector, **kwargs)
-        self.add_foreground_mobject(coords)
-        return coords
 
     def add_transformable_label(
         self,
@@ -940,8 +679,8 @@ class LinearTransformationScene(VectorScene):
         **kwargs: Any,
     ) -> MathTex:
         """
-        Method for creating, and animating the addition of
-        a transformable label for the vector.
+        Method for creating a transformable label for the vector and
+        adding it to the scene.
 
         Parameters
         ----------
@@ -976,8 +715,6 @@ class LinearTransformationScene(VectorScene):
             )
         label_mob_any.vector = vector
         label_mob_any.kwargs = kwargs
-        if "animate" in label_mob_any.kwargs:
-            label_mob_any.kwargs.pop("animate")
         self.transformable_labels.append(label_mob)
         return cast(MathTex, label_mob)
 
@@ -985,7 +722,6 @@ class LinearTransformationScene(VectorScene):
         self,
         title: str | MathTex | Tex,
         scale_factor: float = 1.5,
-        animate: bool = False,
     ) -> Self:
         """
         Adds a title, after scaling it, adding a background rectangle,
@@ -1000,9 +736,6 @@ class LinearTransformationScene(VectorScene):
         scale_factor
             How much the title should be scaled by.
 
-        animate
-            Whether or not to animate the addition.
-
         Returns
         -------
         LinearTransformationScene
@@ -1012,8 +745,6 @@ class LinearTransformationScene(VectorScene):
             title = Tex(title).scale(scale_factor)
         title.to_edge(UP)
         title.add_background_rectangle()
-        if animate:
-            self.play(Write(title))
         self.add_foreground_mobject(title)
         self.title = title
         return self
@@ -1053,234 +784,3 @@ class LinearTransformationScene(VectorScene):
         elif transposed_matrix.shape != (3, 3):
             raise ValueError("Matrix has bad dimensions")
         return lambda point: np.dot(point, transposed_matrix)
-
-    def get_piece_movement(self, pieces: Iterable[Mobject]) -> Transform:
-        """
-        This method returns an animation that moves an arbitrary
-        mobject in "pieces" to its corresponding .target value.
-        If self.leave_ghost_vectors is True, ghosts of the original
-        positions/mobjects are left on screen
-
-        Parameters
-        ----------
-        pieces
-            The pieces for which the movement must be shown.
-
-        Returns
-        -------
-        Animation
-            The animation of the movement.
-        """
-        v_pieces = [piece for piece in pieces if isinstance(piece, VMobject)]
-        start = VGroup(*v_pieces)
-        target = VGroup(*(mob.target for mob in v_pieces))
-
-        # don't add empty VGroups
-        if self.leave_ghost_vectors and start.submobjects:
-            # start.copy() gives a VGroup of Vectors
-            self.ghost_vectors.add(start.copy().fade(0.7))
-            self.add(self.ghost_vectors[-1])
-        return Transform(start, target, lag_ratio=0)
-
-    def get_moving_mobject_movement(self, func: MappingFunction) -> Transform:
-        """
-        This method returns an animation that moves a mobject
-        in "self.moving_mobjects"  to its corresponding .target value.
-        func is a function that determines where the .target goes.
-
-        Parameters
-        ----------
-
-        func
-            The function that determines where the .target of
-            the moving mobject goes.
-
-        Returns
-        -------
-        Animation
-            The animation of the movement.
-        """
-        for m in self.moving_mobjects:
-            if m.target is None:
-                m.target = m.copy()
-            temp: Point3D = m.get_center()
-            target_point = func(temp)
-            m.target.move_to(target_point)
-        return self.get_piece_movement(self.moving_mobjects)
-
-    def get_vector_movement(self, func: MappingFunction) -> Transform:
-        """
-        This method returns an animation that moves a mobject
-        in "self.moving_vectors"  to its corresponding .target value.
-        func is a function that determines where the .target goes.
-
-        Parameters
-        ----------
-
-        func
-            The function that determines where the .target of
-            the moving mobject goes.
-
-        Returns
-        -------
-        Animation
-            The animation of the movement.
-        """
-        for v in self.moving_vectors:
-            v.target = Vector(func(v.get_end()), color=v.get_color())
-            norm = float(np.linalg.norm(v.target.get_end()))
-            if norm < 0.1:
-                v.target.get_tip().scale(norm)
-        return self.get_piece_movement(self.moving_vectors)
-
-    def get_transformable_label_movement(self) -> Transform:
-        """
-        This method returns an animation that moves all labels
-        in "self.transformable_labels" to its corresponding .target .
-
-        Returns
-        -------
-        Animation
-            The animation of the movement.
-        """
-        for label in self.transformable_labels:
-            # TODO: This location and lines 933 and 335 are the only locations in
-            # the code where the target_text property is referenced.
-            label_any = cast(Any, label)
-            target_text: MathTex | str = label_any.target_text
-            label.target = self.get_vector_label(
-                label_any.vector.target,
-                target_text,
-                **label_any.kwargs,
-            )
-        return self.get_piece_movement(self.transformable_labels)
-
-    def apply_matrix(self, matrix: np.ndarray | list | tuple, **kwargs: Any) -> None:
-        """
-        Applies the transformation represented by the
-        given matrix to the number plane, and each vector/similar
-        mobject on it.
-
-        Parameters
-        ----------
-        matrix
-            The matrix.
-        **kwargs
-            Any valid keyword argument of self.apply_transposed_matrix()
-        """
-        self.apply_transposed_matrix(np.array(matrix).T, **kwargs)
-
-    def apply_inverse(self, matrix: np.ndarray | list | tuple, **kwargs: Any) -> None:
-        """
-        This method applies the linear transformation
-        represented by the inverse of the passed matrix
-        to the number plane, and each vector/similar mobject on it.
-
-        Parameters
-        ----------
-        matrix
-            The matrix whose inverse is to be applied.
-        **kwargs
-            Any valid keyword argument of self.apply_matrix()
-        """
-        self.apply_matrix(np.linalg.inv(matrix), **kwargs)
-
-    def apply_transposed_matrix(
-        self, transposed_matrix: np.ndarray | list | tuple, **kwargs: Any
-    ) -> None:
-        """
-        Applies the transformation represented by the
-        given transposed matrix to the number plane,
-        and each vector/similar mobject on it.
-
-        Parameters
-        ----------
-        transposed_matrix
-            The matrix.
-        **kwargs
-            Any valid keyword argument of self.apply_function()
-        """
-        func = self.get_transposed_matrix_transformation(transposed_matrix)
-        if "path_arc" not in kwargs:
-            net_rotation = np.mean(
-                [angle_of_vector(func(RIGHT)), angle_of_vector(func(UP)) - np.pi / 2],
-            )
-            kwargs["path_arc"] = net_rotation
-        self.apply_function(func, **kwargs)
-
-    def apply_inverse_transpose(
-        self, t_matrix: np.ndarray | list | tuple, **kwargs: Any
-    ) -> None:
-        """
-        Applies the inverse of the transformation represented
-        by the given transposed matrix to the number plane and each
-        vector/similar mobject on it.
-
-        Parameters
-        ----------
-        t_matrix
-            The matrix.
-        **kwargs
-            Any valid keyword argument of self.apply_transposed_matrix()
-        """
-        t_inv = np.linalg.inv(np.array(t_matrix).T).T
-        self.apply_transposed_matrix(t_inv, **kwargs)
-
-    def apply_nonlinear_transformation(
-        self, function: Callable[[np.ndarray], np.ndarray], **kwargs: Any
-    ) -> None:
-        """
-        Applies the non-linear transformation represented
-        by the given function to the number plane and each
-        vector/similar mobject on it.
-
-        Parameters
-        ----------
-        function
-            The function.
-        **kwargs
-            Any valid keyword argument of self.apply_function()
-        """
-        self.plane.prepare_for_nonlinear_transform()
-        self.apply_function(function, **kwargs)
-
-    def apply_function(
-        self,
-        function: MappingFunction,
-        added_anims: list[Animation] = [],
-        **kwargs: Any,
-    ) -> None:
-        """
-        Applies the given function to each of the mobjects in
-        self.transformable_mobjects, and plays the animation showing
-        this.
-
-        Parameters
-        ----------
-        function
-            The function that affects each point
-            of each mobject in self.transformable_mobjects.
-
-        added_anims
-            Any other animations that need to be played
-            simultaneously with this.
-
-        **kwargs
-            Any valid keyword argument of a self.play() call.
-        """
-        if "run_time" not in kwargs:
-            kwargs["run_time"] = 3
-        anims = (
-            [
-                ApplyPointwiseFunction(function, t_mob)  # type: ignore[arg-type]
-                for t_mob in self.transformable_mobjects
-            ]
-            + [
-                self.get_vector_movement(function),
-                self.get_transformable_label_movement(),
-                self.get_moving_mobject_movement(function),
-            ]
-            + [Animation(f_mob) for f_mob in self.foreground_mobjects]
-            + added_anims
-        )
-        self.play(*anims, **kwargs)

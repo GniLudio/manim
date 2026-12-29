@@ -495,27 +495,6 @@ class VMobject(Mobject[VM]):
         :class:`VMobject`
             ``self``
 
-        Examples
-        --------
-
-        .. manim:: MobjectScaleExample
-            :save_last_frame:
-
-            class MobjectScaleExample(Scene):
-                def construct(self):
-                    c1 = Circle(1, RED).set_x(-1)
-                    c2 = Circle(1, GREEN).set_x(1)
-
-                    vg = VGroup(c1, c2)
-                    vg.set_stroke(width=50)
-                    self.add(vg)
-
-                    self.play(
-                        c1.animate.scale(.25),
-                        c2.animate.scale(.25,
-                            scale_stroke=True)
-                    )
-
         See also
         --------
         :meth:`move_to`
@@ -1989,6 +1968,7 @@ class VMobject(Mobject[VM]):
         Examples
         --------
         .. manim:: ChangeOfDirection
+            :save_last_frame:
 
             class ChangeOfDirection(Scene):
                 def construct(self):
@@ -1997,8 +1977,7 @@ class VMobject(Mobject[VM]):
                     cw = RegularPolygon(5)
                     cw.shift(RIGHT).reverse_direction()
 
-                    self.play(Create(ccw), Create(cw),
-                    run_time=4)
+                    self.add(ccw, cw)
         """
         self.points = self.points[::-1]
         return self
@@ -2123,35 +2102,6 @@ class VGroup(VMobject[VM]):
         --------
         The following example shows how to add individual or multiple `VMobject` instances through the `VGroup`
         constructor and its `.add()` method.
-
-        .. manim:: AddToVGroup
-
-            class AddToVGroup(Scene):
-                def construct(self):
-                    circle_red = Circle(color=RED)
-                    circle_green = Circle(color=GREEN)
-                    circle_blue = Circle(color=BLUE)
-                    circle_red.shift(LEFT)
-                    circle_blue.shift(RIGHT)
-                    gr = VGroup(circle_red, circle_green)
-                    gr2 = VGroup(circle_blue) # Constructor uses add directly
-                    self.add(gr,gr2)
-                    self.wait()
-                    gr += gr2 # Add group to another
-                    self.play(
-                        gr.animate.shift(DOWN),
-                    )
-                    gr -= gr2 # Remove group
-                    self.play( # Animate groups separately
-                        gr.animate.shift(LEFT),
-                        gr2.animate.shift(UP),
-                    )
-                    self.play( #Animate groups without modification
-                        (gr+gr2).animate.shift(RIGHT)
-                    )
-                    self.play( # Animate group without component
-                        (gr-circle_red).animate.shift(RIGHT)
-                    )
 
         A `VGroup` can be created using iterables as well. Keep in mind that all generated values from an
         iterable must be an instance of `VMobject`. This is demonstrated below:
@@ -2291,6 +2241,7 @@ class VDict(VMobject):
     --------
 
     .. manim:: ShapesWithVDict
+        :save_last_frame:
 
         class ShapesWithVDict(Scene):
             def construct(self):
@@ -2302,15 +2253,13 @@ class VDict(VMobject):
                 my_dict = VDict(pairs, show_keys=True)
 
                 # display it just like a VGroup
-                self.play(Create(my_dict))
-                self.wait()
+                self.add(my_dict)
 
                 text = Tex("Some text").set_color(GREEN).next_to(square, DOWN)
 
                 # add a key-value pair by wrapping it in a single-element list of tuple
                 # after attrs branch is merged, it will be easier like `.add(t=text)`
                 my_dict.add([("t", text)])
-                self.wait()
 
                 rect = Rectangle().next_to(text, DOWN)
                 # can also do key assignment like a python dict
@@ -2318,25 +2267,13 @@ class VDict(VMobject):
 
                 # access submobjects like a python dict
                 my_dict["t"].set_color(PURPLE)
-                self.play(my_dict["t"].animate.scale(3))
-                self.wait()
+                my_dict["t"].scale(3)
 
                 # also supports python dict styled reassignment
                 my_dict["t"] = Tex("Some other text").set_color(BLUE)
-                self.wait()
 
                 # remove submobject by key
                 my_dict.remove("t")
-                self.wait()
-
-                self.play(Uncreate(my_dict["s"]))
-                self.wait()
-
-                self.play(FadeOut(my_dict["c"]))
-                self.wait()
-
-                self.play(FadeOut(my_dict["r"], shift=DOWN))
-                self.wait()
 
                 # you can also make a VDict from an existing dict of mobjects
                 plain_dict = {
@@ -2347,13 +2284,12 @@ class VDict(VMobject):
 
                 vdict_from_plain_dict = VDict(plain_dict)
                 vdict_from_plain_dict.shift(1.5 * (UP + LEFT))
-                self.play(Create(vdict_from_plain_dict))
+                self.add(vdict_from_plain_dict)
 
                 # you can even use zip
                 vdict_using_zip = VDict(zip(["s", "c", "r"], [Square(), Circle(), Rectangle()]))
                 vdict_using_zip.shift(1.5 * RIGHT)
-                self.play(Create(vdict_using_zip))
-                self.wait()
+                self.add(vdict_using_zip)
     """
 
     def __init__(
@@ -2450,7 +2386,7 @@ class VDict(VMobject):
         --------
         Normal usage::
 
-           self.play(Create(my_dict["s"]))
+           self.add(my_dict["s"])
         """
         submob = self.submob_dict[key]
         return submob
@@ -2549,7 +2485,7 @@ class VDict(VMobject):
         Normal usage::
 
             for submob in my_dict.get_all_submobjects():
-                self.play(Create(submob))
+                self.add(submob)
         """
         submobjects = self.submob_dict.values()
         return submobjects

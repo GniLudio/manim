@@ -7,14 +7,15 @@ frame drawing, encoding, and preview:
 
 .. code-block:: python
 
-    from manim import Manager, RIGHT, Scene, Square, tempconfig
+    from manim import Animation, Manager, RIGHT, Scene, Square, tempconfig
 
     class Motion(Scene):
         def construct(self):
             self.square = Square()
             self.add(self.square)
-            self.play(self.square.animate.shift(RIGHT), run_time=1)
-            self.wait(0.5)
+            self.play(Animation(), run_time=1)
+            self.square.shift(RIGHT)
+            self.play(Animation(), run_time=0.5)
 
     with tempconfig({"frame_rate": 30}):
         scene = Motion()
@@ -31,14 +32,14 @@ another evaluation or a separate render.
 What runs
 ---------
 
-Evaluation calls ``setup()``, ``construct()`` and ``tear_down()``. Play and wait
+Evaluation calls ``setup()``, ``construct()`` and ``tear_down()``. Play
 calls use the same animation loop as rendering with caching and skipping turned
-off: interpolation, updaters, stop conditions, and animation finish/cleanup run
-as usual. The clock follows the same frame-rate sampling and frozen-wait rounding
+off: interpolation, updaters, and the end of animations run
+as usual. The clock follows the same frame-rate sampling
 rules described in :doc:`deep_dive`.
 
 Calls to ``next_section()``, ``add_subcaption()`` and ``add_sound()`` are
-allowed and produce no output. To record them together with the play and wait
+allowed and produce no output. To record them together with the play
 calls, use :doc:`timeline` capture. ``add_sound()`` checks the sound file when
 it is called, in an evaluation as in a render, so a missing or unreadable file
 fails at the call that names it.

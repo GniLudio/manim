@@ -21,18 +21,15 @@ if TYPE_CHECKING:
 
     import networkx as nx
 
-    from manim.scene.scene import Scene
     from manim.typing import Point3D, Point3DLike
 
     NxGraph: TypeAlias = nx.classes.graph.Graph | nx.classes.digraph.DiGraph
 else:
     nx = lazy_import("networkx")
 
-from manim.animation.composition import AnimationGroup
-from manim.animation.creation import Create, Uncreate
 from manim.mobject.geometry.arc import Dot, LabeledDot
 from manim.mobject.geometry.line import Line
-from manim.mobject.mobject import Group, Mobject, override_animate
+from manim.mobject.mobject import Group, Mobject
 from manim.mobject.text.tex_mobject import MathTex
 from manim.mobject.types.vectorized_mobject import VGroup
 from manim.utils.color import BLACK
@@ -930,26 +927,6 @@ class GenericGraph(Group):
             )
         ]
 
-    @override_animate(add_vertices)
-    def _add_vertices_animation(self, *args, anim_args=None, **kwargs):
-        if anim_args is None:
-            anim_args = {}
-
-        animation = anim_args.pop("animation", Create)
-
-        vertex_mobjects = self._create_vertices(*args, **kwargs)
-
-        def on_finish(scene: Scene):
-            for v in vertex_mobjects:
-                scene.remove(v[-1])
-                self._add_created_vertex(*v)
-
-        return AnimationGroup(
-            *(animation(v[-1], **anim_args) for v in vertex_mobjects),
-            group=self,
-            _on_finish=on_finish,
-        )
-
     def _remove_vertex(self, vertex):
         """Remove a vertex (as well as all incident edges) from the graph.
 
@@ -1010,18 +987,6 @@ class GenericGraph(Group):
         for v in vertices:
             mobjects.extend(self._remove_vertex(v).submobjects)
         return self.get_group_class()(*mobjects)
-
-    @override_animate(remove_vertices)
-    def _remove_vertices_animation(self, *vertices, anim_args=None):
-        if anim_args is None:
-            anim_args = {}
-
-        animation = anim_args.pop("animation", Uncreate)
-
-        mobjects = self.remove_vertices(*vertices)
-        return AnimationGroup(
-            *(animation(mobj, **anim_args) for mobj in mobjects), group=self
-        )
 
     def _add_edge(
         self,
@@ -1135,17 +1100,6 @@ class GenericGraph(Group):
         )
         return self.get_group_class()(*added_mobjects)
 
-    @override_animate(add_edges)
-    def _add_edges_animation(self, *args, anim_args=None, **kwargs):
-        if anim_args is None:
-            anim_args = {}
-        animation = anim_args.pop("animation", Create)
-
-        mobjects = self.add_edges(*args, **kwargs)
-        return AnimationGroup(
-            *(animation(mobj, **anim_args) for mobj in mobjects), group=self
-        )
-
     def _remove_edge(self, edge: tuple[Hashable]):
         """Remove an edge from the graph.
 
@@ -1190,16 +1144,6 @@ class GenericGraph(Group):
         edge_mobjects = [self._remove_edge(edge) for edge in edges]
         return self.get_group_class()(*edge_mobjects)
 
-    @override_animate(remove_edges)
-    def _remove_edges_animation(self, *edges, anim_args=None):
-        if anim_args is None:
-            anim_args = {}
-
-        animation = anim_args.pop("animation", Uncreate)
-
-        mobjects = self.remove_edges(*edges)
-        return AnimationGroup(*(animation(mobj, **anim_args) for mobj in mobjects))
-
     @classmethod
     def from_networkx(
         cls, nxgraph: nx.classes.graph.Graph | nx.classes.digraph.DiGraph, **kwargs
@@ -1219,6 +1163,7 @@ class GenericGraph(Group):
         --------
 
         .. manim:: ImportNetworkxGraph
+            :save_last_frame:
 
             import networkx as nx
 
@@ -1227,11 +1172,7 @@ class GenericGraph(Group):
             class ImportNetworkxGraph(Scene):
                 def construct(self):
                     G = Graph.from_networkx(nxgraph, layout="spring", layout_scale=3.5)
-                    self.play(Create(G))
-                    self.play(*[G[v].animate.move_to(5*RIGHT*np.cos(ind/7 * PI) +
-                                                     3*UP*np.sin(ind/7 * PI))
-                                for ind, v in enumerate(G.vertices)])
-                    self.play(Uncreate(G))
+                    self.add(G)
 
         """
         return cls(list(nxgraph.nodes), list(nxgraph.edges), **kwargs)
@@ -1253,6 +1194,7 @@ class GenericGraph(Group):
         --------
 
         .. manim:: ChangeGraphLayout
+            :save_last_frame:
 
             class ChangeGraphLayout(Scene):
                 def construct(self):
@@ -1260,9 +1202,8 @@ class GenericGraph(Group):
                               layout={1: [-2, 0, 0], 2: [-1, 0, 0], 3: [0, 0, 0],
                                       4: [1, 0, 0], 5: [2, 0, 0]}
                               )
-                    self.play(Create(G))
-                    self.play(G.animate.change_layout("circular"))
-                    self.wait()
+                    self.add(G)
+                    G.change_layout("circular")
         """
         layout_config = {} if layout_config is None else layout_config
         if partitions is not None and "partitions" not in layout_config:
@@ -1359,29 +1300,6 @@ class Graph(GenericGraph):
     Examples
     --------
 
-    First, we create a small graph and demonstrate that the edges move
-    together with the vertices.
-
-    .. manim:: MovingVertices
-
-        class MovingVertices(Scene):
-            def construct(self):
-                vertices = [1, 2, 3, 4]
-                edges = [(1, 2), (2, 3), (3, 4), (1, 3), (1, 4)]
-                g = Graph(vertices, edges)
-                self.play(Create(g))
-                self.wait()
-                self.play(g[1].animate.move_to([1, 1, 0]),
-                          g[2].animate.move_to([-1, 1, 0]),
-                          g[3].animate.move_to([1, -1, 0]),
-                          g[4].animate.move_to([-1, -1, 0]))
-                self.play(LaggedStart(Wiggle(g[(1, 2)]),
-                                      Wiggle(g[(2, 3)]),
-                                      Wiggle(g[(3, 4)]),
-                                      Wiggle(g[(1, 3)]),
-                                      Wiggle(g[(1, 4)])))
-                self.wait()
-
     There are several automatic positioning algorithms to choose from:
 
     .. manim:: GraphAutoPosition
@@ -1461,7 +1379,7 @@ class Graph(GenericGraph):
                 G.add_nodes_from([0, 1, 2, 3])
                 G.add_edges_from([(0, 2), (0,3), (1, 2)])
                 graph = Graph(list(G.nodes), list(G.edges), layout="partite", partitions=[[0, 1]])
-                self.play(Create(graph))
+                self.add(graph)
 
     The representation of a linear artificial neural network is facilitated
     by the use of the partite layout and defining partitions for each layer.
@@ -1502,6 +1420,7 @@ class Graph(GenericGraph):
     of the tree.
 
     .. manim:: Tree
+        :save_last_frame:
 
         import networkx as nx
 
@@ -1520,8 +1439,8 @@ class Graph(GenericGraph):
                     G.add_edge("Child_%i" % i, "Grandchild_%i" % i)
                     G.add_edge("Grandchild_%i" % i, "Greatgrandchild_%i" % i)
 
-                self.play(Create(
-                    Graph(list(G.nodes), list(G.edges), layout="tree", root_vertex="ROOT")))
+                self.add(
+                    Graph(list(G.nodes), list(G.edges), layout="tree", root_vertex="ROOT"))
 
     The following code sample illustrates the use of the ``vertex_spacing``
     layout parameter specific to the ``"tree"`` layout. As mentioned
@@ -1560,14 +1479,12 @@ class Graph(GenericGraph):
                 g = self.expand_vertex(g, "ROOT", 1)
                 self.add(g)
 
-                self.play(
-                    g.animate.change_layout(
-                        "tree",
-                        root_vertex="ROOT",
-                        layout_config=self.LAYOUT_CONFIG,
-                    )
+                g.change_layout(
+                    "tree",
+                    root_vertex="ROOT",
+                    layout_config=self.LAYOUT_CONFIG,
                 )
-                self.play(self.camera.auto_zoom(g, margin=1), run_time=0.5)
+                self.camera.auto_zoom(g, margin=1)
     """
 
     @staticmethod
@@ -1681,27 +1598,10 @@ class DiGraph(GenericGraph):
     Examples
     --------
 
-    .. manim:: MovingDiGraph
-
-        class MovingDiGraph(Scene):
-            def construct(self):
-                vertices = [1, 2, 3, 4]
-                edges = [(1, 2), (2, 3), (3, 4), (1, 3), (1, 4)]
-
-                g = DiGraph(vertices, edges)
-
-                self.add(g)
-                self.play(
-                    g[1].animate.move_to([1, 1, 1]),
-                    g[2].animate.move_to([-1, 1, 2]),
-                    g[3].animate.move_to([1, -1, -1]),
-                    g[4].animate.move_to([-1, -1, 0]),
-                )
-                self.wait()
-
     You can customize the edges and arrow tips globally or locally.
 
     .. manim:: CustomDiGraph
+        :save_last_frame:
 
         class CustomDiGraph(Scene):
             def construct(self):
@@ -1733,48 +1633,10 @@ class DiGraph(GenericGraph):
                     edge_config=edge_config,
                 ).scale(1.4)
 
-                self.play(Create(g))
-                self.wait()
+                self.add(g)
 
     Since this implementation respects the labels boundary you can also use
     it for an undirected moving graph with labels.
-
-    .. manim:: UndirectedMovingDiGraph
-
-        class UndirectedMovingDiGraph(Scene):
-            def construct(self):
-                vertices = [i for i in range(5)]
-                edges = [
-                    (0, 1),
-                    (1, 2),
-                    (3, 2),
-                    (3, 4),
-                ]
-
-                edge_config = {
-                    "stroke_width": 2,
-                    "tip_config": {"tip_length": 0, "tip_width": 0},
-                    (3, 4): {"color": RED},
-                }
-
-                g = DiGraph(
-                    vertices,
-                    edges,
-                    labels=True,
-                    layout="circular",
-                    edge_config=edge_config,
-                ).scale(1.4)
-
-                self.play(Create(g))
-                self.wait()
-
-                self.play(
-                    g[1].animate.move_to([1, 1, 1]),
-                    g[2].animate.move_to([-1, 1, 2]),
-                    g[3].animate.move_to([-1.5, -1.5, -1]),
-                    g[4].animate.move_to([1, -2, -1]),
-                )
-                self.wait()
 
     """
 

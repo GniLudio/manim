@@ -486,8 +486,7 @@ a TeX string into substrings easily: simply enclose parts of your formula
 that you want to isolate with double braces. In the string
 ``MathTex(r"{{ a^2 }} + {{ b^2 }} = {{ c^2 }}")``, the rendered mobject
 will consist of the substrings ``a^2``, ``+``, ``b^2``, ``=``, and ``c^2``.
-This makes transformations between similar text fragments easy
-to write using :class:`~.TransformMatchingTex`.
+This makes it easy to style or move each of them on its own.
 
 For Manim to recognise a ``{{`` as a group opener, it must appear either
 at the very start of the string or be immediately preceded by a whitespace

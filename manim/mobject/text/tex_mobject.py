@@ -237,8 +237,7 @@ class MathTex(SingleStringMathTex):
         MathTex(r"{{ a^2 }} + {{ b^2 }} = {{ c^2 }}")
 
     Each ``{{ ... }}`` group and every piece of text between groups
-    becomes its own submobject, which is useful for
-    :class:`~.TransformMatchingTex` animations.
+    becomes its own submobject.
 
     For ``{{`` to be recognised as a group opener it must appear either
     at the very start of the string or be immediately preceded by a

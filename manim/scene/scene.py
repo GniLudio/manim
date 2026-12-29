@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-from manim.utils.parameter_parsing import flatten_iterable_parameters
-
-from ..mobject.mobject import _AnimationBuilder
-
 __all__ = ["Scene"]
 
 import copy
@@ -43,7 +39,7 @@ from watchdog.observers import Observer
 
 from manim._version import __version__
 from manim.data_structures import MethodWithArgs
-from manim.mobject.mobject import Mobject
+from manim.mobject.mobject import AnimationBuilder, Mobject
 
 from .._config import config, logger
 from .._config.output_plan import (
@@ -55,7 +51,7 @@ from .._config.output_plan import (
 )
 from .._config.render_session import resolve_render_session
 from .._run.frames import frame_count
-from ..animation.animation import Animation, Wait, prepare_animation
+from ..animation.animation import Animation
 from ..camera import Camera, ThreeDCamera
 from ..constants import *
 from ..constants import DEFAULT_AMBIENT_LIGHT
@@ -68,6 +64,7 @@ from ..utils.deprecation import deprecated
 from ..utils.exceptions import RerunSceneException
 from ..utils.family import extract_mobject_family_members
 from ..utils.module_ops import scene_classes_from_file
+from ..utils.rate_functions import smooth
 
 if TYPE_CHECKING:
     from typing import Self, TypeAlias
@@ -180,7 +177,7 @@ class Scene:
 
         class MyScene(Scene):
             def construct(self):
-                self.play(Write(Text("Hello World!")))
+                self.add(Text("Hello World!"))
 
     """
 
@@ -198,10 +195,10 @@ class Scene:
         self.random_seed = random_seed if random_seed is not None else config.seed
         self.skip_animations = skip_animations
 
-        self.animations: list[Animation] | None = None
-        self.stop_condition: Callable[[], bool] | None = None
+        self.animation: Animation | None = None
         self.time_progression: tqdm[float] | None = None
         self.duration: float = 0.0
+        self._rate_func: Callable[[float], float] = smooth
         self.last_t = 0.0
         self.queue: Queue[SceneInteractAction] = Queue()
         self.skip_animation_preview = False
@@ -413,7 +410,7 @@ class Scene:
 
             class MyScene(Scene):
                 def construct(self):
-                    self.play(Write(Text("Hello World!")))
+                    self.add(Text("Hello World!"))
 
         See Also
         --------
@@ -486,35 +483,6 @@ class Scene:
         for func in self.updaters:
             func(dt)
 
-    def should_update_mobjects(self) -> bool:
-        """
-        Returns True if the mobjects of this scene should be updated.
-
-        In particular, this checks whether
-
-        - the :attr:`always_update_mobjects` attribute of :class:`.Scene`
-          is set to ``True``,
-        - the :class:`.Scene` itself has time-based updaters attached,
-        - any mobject in this :class:`.Scene` has time-based updaters attached.
-
-        This is only called when a single Wait animation is played.
-        """
-        assert self.animations is not None
-        wait_animation = self.animations[0]
-        assert isinstance(wait_animation, Wait)
-        if wait_animation.is_static_wait is None:
-            should_update = (
-                self.always_update_mobjects
-                or self.updaters
-                or wait_animation.stop_condition is not None
-                or any(
-                    mob.has_time_based_updater()
-                    for mob in self.get_mobject_family_members()
-                )
-            )
-            wait_animation.is_static_wait = not should_update
-        return not wait_animation.is_static_wait
-
     def get_top_level_mobjects(self) -> list[Mobject]:
         """
         Returns all mobjects which are not submobjects.
@@ -571,18 +539,6 @@ class Scene:
         self.restructure_mobjects(to_remove=mobjects)
         self.mobjects += mobjects
         return self
-
-    def add_mobjects_from_animations(self, animations: list[Animation]) -> None:
-        curr_mobjects = self.get_mobject_family_members()
-        for animation in animations:
-            if animation.is_introducer():
-                continue
-            # Anything animated that's not already in the
-            # scene gets added to the scene
-            mob = animation.mobject
-            if mob is not None and mob not in curr_mobjects:
-                self.add(mob)
-                curr_mobjects += mob.get_family()
 
     def remove(self, *mobjects: Mobject) -> Self:
         """
@@ -831,50 +787,6 @@ class Scene:
         self.mobjects = []
         return self
 
-    def compile_animations(
-        self,
-        *args: Animation | Mobject | _AnimationBuilder,
-        **kwargs: Any,
-    ) -> list[Animation]:
-        """
-        Creates _MethodAnimations from any _AnimationBuilders and updates animation
-        kwargs with kwargs passed to play().
-
-        Parameters
-        ----------
-        *args
-            Animations to be played.
-        **kwargs
-            Configuration for the call to play().
-
-        Returns
-        -------
-        Tuple[:class:`Animation`]
-            Animations to be played.
-        """
-        animations = []
-        arg_anims = flatten_iterable_parameters(args)
-        # Allow passing a generator to self.play instead of comma separated arguments
-        for arg in arg_anims:
-            try:
-                animations.append(prepare_animation(arg))  # type: ignore[arg-type]
-            except TypeError as e:
-                if inspect.ismethod(arg):
-                    raise TypeError(
-                        "Passing Mobject methods to Scene.play is no longer"
-                        " supported. Use Mobject.animate instead.",
-                    ) from e
-                else:
-                    raise TypeError(
-                        f"Unexpected argument {arg} passed to Scene.play().",
-                    ) from e
-
-        for animation in animations:
-            for k, v in kwargs.items():
-                setattr(animation, k, v)
-
-        return animations
-
     @deprecated(
         message="The progress bars of plays are made by the Manager's run loop.",
     )
@@ -955,28 +867,12 @@ class Scene:
 
         return run_time
 
-    def get_run_time(self, animations: list[Animation]) -> float:
-        """
-        Gets the total run time for a list of animations.
-
-        Parameters
-        ----------
-        animations
-            A list of the animations whose total
-            ``run_time`` is to be calculated.
-
-        Returns
-        -------
-        float
-            The total ``run_time`` of all of the animations in the list.
-        """
-        run_time = max(animation.run_time for animation in animations)
-        run_time = self.validate_run_time(run_time, self.play, "total run_time")
-        return run_time
-
     def play(
         self,
-        *args: Animation | Mobject | _AnimationBuilder,
+        animation: Animation | AnimationBuilder[Any] | Mobject[Any],
+        *,
+        run_time: float = 1.0,
+        rate_func: Callable[[float], float] = smooth,
         subcaption: str | None = None,
         subcaption_duration: float | None = None,
         subcaption_offset: float = 0,
@@ -987,8 +883,14 @@ class Scene:
         Parameters
         ----------
 
-        args
-            Animations to be played.
+        animation
+            The animation to play.
+        run_time
+            How long the animation takes, in seconds.
+        rate_func
+            The progress of the animation as a function of the relative time (see
+            :mod:`~.rate_functions`). For example, ``rate_func(0.5)`` is how much of
+            the animation is done after half of the run time.
         subcaption
             The content of the external subcaption that should
             be added during the animation.
@@ -1000,16 +902,24 @@ class Scene:
             An offset (in seconds) for the start time of the
             added subcaption.
         kwargs
-            All other keywords are passed to the renderer.
+            All other keywords are set as attributes of the animation.
 
         Raises
         ------
         RuntimeError
-            If called while another play or wait call is running, for example
+            If called while another play call is running, for example
             from an updater. Earlier versions overwrote the running play's
-            animations instead.
+            animation instead.
 
         """
+        if isinstance(animation, Animation):
+            pass
+        elif isinstance(animation, AnimationBuilder):
+            animation = animation.build()
+        else:
+            msg = f"Animation must be an animation or an animation builder, not a {type(animation)}."
+            raise TypeError(msg)
+
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.
         if (
@@ -1020,6 +930,8 @@ class Scene:
             # TODO: are these actually being used?
             kwargs.update(
                 {
+                    "run_time": run_time,
+                    "rate_func": rate_func,
                     "subcaption": subcaption,
                     "subcaption_duration": subcaption_duration,
                     "subcaption_offset": subcaption_offset,
@@ -1029,143 +941,61 @@ class Scene:
             return
 
         self._get_manager().play(
-            *args,
+            animation,
+            run_time=run_time,
+            rate_func=rate_func,
             subcaption=subcaption,
             subcaption_duration=subcaption_duration,
             subcaption_offset=subcaption_offset,
             **kwargs,
         )
 
-    def wait(
-        self,
-        duration: float = DEFAULT_WAIT_TIME,
-        stop_condition: Callable[[], bool] | None = None,
-        frozen_frame: bool | None = None,
-    ) -> None:
-        """Plays a "no operation" animation.
-
-        Parameters
-        ----------
-        duration
-            The run time of the animation.
-        stop_condition
-            A function without positional arguments, evaluated after each animation
-            step. During normal playback, ``self.time`` then includes that step's
-            frame interval.
-            The wait ends when the function returns a truthy value or the requested
-            duration is reached.
-        frozen_frame
-            If True, updater functions are not evaluated, and the animation outputs
-            a frozen frame. If False, updater functions are called and frames
-            are rendered as usual. If None (the default), the scene tries to
-            determine whether or not the frame is frozen on its own.
-
-        See also
-        --------
-        :class:`.Wait`, :meth:`.should_update_mobjects`
-        """
-        duration = self.validate_run_time(duration, self.wait, "duration")
-        self.play(
-            Wait(
-                run_time=duration,
-                stop_condition=stop_condition,
-                frozen_frame=frozen_frame,
-            )
-        )
-
-    def pause(self, duration: float = DEFAULT_WAIT_TIME) -> None:
-        """Pauses the scene (i.e., displays a frozen frame).
-
-        This is an alias for :meth:`.wait` with ``frozen_frame``
-        set to ``True``.
-
-        Parameters
-        ----------
-        duration
-            The duration of the pause.
-
-        See also
-        --------
-        :meth:`.wait`, :class:`.Wait`
-        """
-        duration = self.validate_run_time(duration, self.pause, "duration")
-        self.wait(duration=duration, frozen_frame=True)
-
-    def wait_until(
-        self, stop_condition: Callable[[], bool], max_time: float = 60
-    ) -> None:
-        """Wait until a condition is satisfied, up to a given maximum duration.
-
-        Parameters
-        ----------
-        stop_condition
-            A function with no arguments that determines whether or not the
-            scene should keep waiting.
-        max_time
-            The maximum wait time in seconds.
-        """
-        max_time = self.validate_run_time(max_time, self.wait_until, "max_time")
-        self.wait(max_time, stop_condition=stop_condition)
-
     def compile_animation_data(
         self,
-        *animations: Animation | Mobject | _AnimationBuilder,
+        animation: Animation,
+        *,
+        run_time: float = 1.0,
+        rate_func: Callable[[float], float] = smooth,
         **play_kwargs: Any,
-    ) -> Self | None:
-        """Prepare animations, their run time, and frozen-wait status for a play call.
+    ) -> Self:
+        """Prepare an animation and its run time for a play call.
 
-        The manager starts the prepared animations afterward via
-        :meth:`begin_animations`.
+        The manager starts the prepared animation afterward via
+        :meth:`begin_animation`.
 
         Parameters
         ----------
-        animations
-            Animation or mobject with mobject method and params
+        animation
+            The animation to play.
+        run_time
+            How long the animation takes, in seconds.
+        rate_func
+            The progress of the animation as a function of the relative time.
         play_kwargs
-            Named parameters affecting what was passed in ``animations``,
-            e.g. ``run_time``, ``lag_ratio`` and so on.
+            Attributes to set on the animation.
 
         Returns
         -------
-        self, None
-            This scene, or ``None`` for a frozen wait.
+        self
+            This scene.
         """
-        if len(animations) == 0:
-            raise ValueError("Called Scene.play with no animations")
-
-        self.animations = self.compile_animations(*animations, **play_kwargs)
-        self.add_mobjects_from_animations(self.animations)
+        if not isinstance(animation, Animation):
+            raise TypeError(f"Unexpected argument {animation} passed to Scene.play().")
+        for name, value in play_kwargs.items():
+            setattr(animation, name, value)
+        self.animation = animation
 
         self.last_t = 0
-        self.stop_condition = None
 
-        self.duration = self.get_run_time(self.animations)
-        if len(self.animations) == 1 and isinstance(self.animations[0], Wait):
-            if self.should_update_mobjects():
-                self.update_mobjects(dt=0)  # Any problems with this?
-                self.stop_condition = self.animations[0].stop_condition
-            else:
-                # Manager will draw one frame and repeat it for this wait.
-                self.animations[0].is_static_wait = True
-                return None
-
+        self.duration = self.validate_run_time(run_time, self.play)
+        self._rate_func = rate_func
         return self
 
-    def begin_animations(self) -> None:
-        """Start the animations of the scene."""
-        assert self.animations is not None
-        for animation in self.animations:
-            animation._setup_scene(self)
-            animation.begin()
-
-    def is_current_animation_frozen_frame(self) -> bool:
-        """Returns whether the current animation produces a static frame (generally a Wait)."""
-        assert self.animations is not None
-        return (
-            isinstance(self.animations[0], Wait)
-            and len(self.animations) == 1
-            and self.animations[0].is_static_wait
-        )
+    def begin_animation(self) -> None:
+        """Start the animation of the current play."""
+        assert self.animation is not None
+        self.animation.begin()
+        self.animation.interpolate(self._rate_func(0))
 
     def _preview(self) -> Preview | None:
         """The preview handle of the scene's manager (``None`` without a live
@@ -1231,7 +1061,7 @@ class Scene:
 
         currentframe: FrameType = inspect.currentframe()  # type: ignore[assignment]
         local_namespace = currentframe.f_back.f_locals  # type: ignore[union-attr]
-        for method in ("play", "wait", "add", "remove"):
+        for method in ("play", "add", "remove"):
             embedded_method = get_embedded_method(method)
             # Allow for calling scene methods without prepending 'self.'.
             local_namespace[method] = embedded_method
@@ -1385,7 +1215,6 @@ class Scene:
         # local_ns["touch"] = self.interact
         for method in (
             "play",
-            "wait",
             "add",
             "remove",
             "interact",
@@ -1467,12 +1296,8 @@ class Scene:
     def update_to_time(self, t: float) -> None:
         dt = t - self.last_t
         self.last_t = t
-        assert self.animations is not None
-        for animation in self.animations:
-            animation.update_mobjects(dt)
-            # An animation that takes no time is complete from the start.
-            alpha = t / animation.run_time if animation.run_time > 0 else 1.0
-            animation.interpolate(alpha)
+        assert self.animation is not None
+        self.animation.interpolate(self._rate_func(t / self.duration))
         self.update_mobjects(dt)
         self.update_self(dt)
 
@@ -1505,15 +1330,14 @@ class Scene:
                 def construct(self):
                     square = Square()
                     circle = Circle()
+                    self.add(square, circle)
 
                     # first option: via the add_subcaption method
                     self.add_subcaption("Hello square!", duration=1)
-                    self.play(Create(square))
+                    self.play(Animation())
 
                     # second option: within the call to Scene.play
-                    self.play(
-                        Transform(square, circle), subcaption="The square transforms."
-                    )
+                    self.play(Animation(), subcaption="Hello circle!")
 
         """
         self._get_manager().add_subcaption(content, duration, offset)
@@ -1560,6 +1384,7 @@ class Scene:
         Examples
         --------
         .. manim:: SoundExample
+            :save_last_frame:
             :no_autoplay:
 
             class SoundExample(Scene):
@@ -1568,13 +1393,10 @@ class Scene:
                     dot = Dot().set_color(GREEN)
                     self.add_sound("click.wav")
                     self.add(dot)
-                    self.wait()
                     self.add_sound("click.wav")
                     dot.set_color(BLUE)
-                    self.wait()
                     self.add_sound("click.wav")
                     dot.set_color(RED)
-                    self.wait()
 
         Download the resource for the previous example `here <https://github.com/ManimCommunity/manim/blob/main/docs/source/_static/click.wav>`_ .
         """

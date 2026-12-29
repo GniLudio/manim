@@ -98,8 +98,8 @@ class BackgroundRectangle(SurroundingRectangle):
                 self.add(backgroundRectangle2)
                 self.add(circle)
                 self.add(triangle)
-                self.play(Rotate(backgroundRectangle1, PI / 4))
-                self.play(Rotate(backgroundRectangle2, PI / 2))
+                backgroundRectangle1.rotate(PI / 4)
+                backgroundRectangle2.rotate(PI / 2)
     """
 
     def __init__(

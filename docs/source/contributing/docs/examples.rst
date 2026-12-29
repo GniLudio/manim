@@ -62,7 +62,6 @@ When you want to add/edit examples, they can be found in the ``docs/source/`` di
             def construct(self):
                 t = MathTex(r"\int_a^b f'(x) dx = f(b) - f(a)")
                 self.add(t)
-                self.wait(1)
 
 In the building process of the docs, all ``rst`` files are scanned, and the
 manim directive (``.. manim::``) blocks are identified as scenes that will be run

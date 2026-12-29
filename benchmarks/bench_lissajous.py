@@ -287,13 +287,6 @@ class LissajousTableScene(Scene):
         for path in self.paths:
             path.add_updater(path_update_func)
 
-    def is_path_traced_once(self) -> bool:
-        for cc in self.column_circles:
-            for rc in self.row_circles:
-                if not (rc.cycle_incremented and cc.cycle_incremented):
-                    return False
-        return True
-
     def set_circle_colors_by_speed(self) -> None:
         for c in [*self.row_circles, *self.column_circles]:
             c.set_color(speed_to_color_map(c.speed))
@@ -308,6 +301,12 @@ class LissajousTableScene(Scene):
 
 
 class DrawLissajousFigures(LissajousTableScene):
+    # Seconds until every circle completes a cycle at the same time, at most 60.
+    trace_time: float
+
+    def hold(self, seconds: float) -> None:
+        self.play(Animation(), run_time=seconds)
+
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)
 
@@ -323,43 +322,26 @@ class DrawLissajousFigures(LissajousTableScene):
             c.dot.set_color(WHITE)
         self.initiate_paths(stroke_width=2)
 
-        self.wait(2)
-        self.play(
-            AnimationGroup(
-                LaggedStart(
-                    *[FadeIn(c, shift=0.25 * LEFT) for c in self.row_circles],
-                    lag_ratio=0.25,
-                ),
-                LaggedStart(
-                    *[FadeIn(c, shift=0.25 * UP) for c in self.column_circles],
-                    lag_ratio=0.25,
-                ),
-                lag_ratio=1,
-                run_time=4,
-            )
-        )
-        self.wait(2)
-        self.play(
-            AnimationGroup(
-                Create(VGroup(hor_lines, vert_lines), lag_ratio=1),
-                Create(self.paths, lag_ratio=0.25),
-                lag_ratio=1,
-                run_time=4,
-            )
-        )
-        self.wait(2)
+        self.hold(2)
+        self.add(self.row_circles, self.column_circles)
+        self.hold(4)
+        self.hold(2)
+        self.add(VGroup(hor_lines, vert_lines), self.paths)
+        self.hold(4)
+        self.hold(2)
 
         self.add_circle_updaters()
         self.add_lines_updaters(hor_lines, vert_lines)
         self.add_path_updaters()
 
-        self.wait_until(lambda: self.is_path_traced_once())
-        self.wait(1 / config.frame_rate)
+        self.hold(self.trace_time)
         self.suspend_circles_updating()
-        self.wait(2)
+        self.hold(2)
 
 
 class RadiusOne(DrawLissajousFigures):
+    trace_time = 6 * PI
+
     def __init__(self) -> None:
         super().__init__(
             radius=1,
@@ -371,6 +353,8 @@ class RadiusOne(DrawLissajousFigures):
 
 
 class RadiusHalf(DrawLissajousFigures):
+    trace_time = 60
+
     def __init__(self) -> None:
         super().__init__(
             radius=0.5,
@@ -382,6 +366,8 @@ class RadiusHalf(DrawLissajousFigures):
 
 
 class RadiusThreeFourths(DrawLissajousFigures):
+    trace_time = 10 * PI
+
     def __init__(self) -> None:
         super().__init__(
             radius=0.75,

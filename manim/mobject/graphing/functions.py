@@ -77,7 +77,6 @@ class ParametricFunction(VMobject):
                 axes = ThreeDAxes()
                 self.add(axes, curve1)
                 self.set_camera_orientation(phi=80 * DEGREES, theta=-60 * DEGREES)
-                self.wait()
 
     .. attention::
         If your function has discontinuities, you'll have to specify the location

@@ -5,14 +5,13 @@ from __future__ import annotations
 __all__ = ["ThreeDScene"]
 
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 
 from manim.mobject.value_tracker import ValueTracker
 
-from ..animation.animation import Animation
 from ..camera import ThreeDCamera
 from ..constants import DEFAULT_LIGHT_POSITION, DEGREES
 from ..mobject.light import PointLight
@@ -200,75 +199,6 @@ class ThreeDScene(Scene):
         self.remove(self.camera.theta_tracker)
         self.camera.phi_tracker.clear_updaters()
         self.remove(self.camera.phi_tracker)
-
-    def move_camera(
-        self,
-        phi: float | None = None,
-        theta: float | None = None,
-        gamma: float | None = None,
-        zoom: float | None = None,
-        focal_distance: float | None = None,
-        frame_center: Mobject | Sequence[float] | None = None,
-        added_anims: Iterable[Animation] = [],
-        **kwargs,
-    ):
-        """
-        This method animates the movement of the camera
-        to the given spherical coordinates.
-
-        Parameters
-        ----------
-        phi
-            The polar angle i.e the angle between Z_AXIS and Camera through ORIGIN in radians.
-
-        theta
-            The azimuthal angle i.e the angle that spins the camera around the Z_AXIS.
-
-        focal_distance
-            The radial focal_distance between ORIGIN and Camera.
-
-        gamma
-            The rotation of the camera about the vector from the ORIGIN to the Camera.
-
-        zoom
-            The zoom factor of the camera.
-
-        frame_center
-            The new center of the camera frame in cartesian coordinates.
-
-        added_anims
-            Any other animations to be played at the same time.
-
-        """
-        anims = []
-
-        if isinstance(self.camera, ThreeDCamera):
-            value_tracker_pairs = [
-                (phi, self.camera.phi_tracker),
-                (theta, self.camera.theta_tracker),
-                (focal_distance, self.camera.focal_distance_tracker),
-                (gamma, self.camera.gamma_tracker),
-                (zoom, self.camera.zoom_tracker),
-            ]
-            for value, tracker in value_tracker_pairs:
-                if value is not None:
-                    anims.append(tracker.animate.set_value(value))
-            if frame_center is not None:
-                anims.append(self.camera.frame.animate.move_to(frame_center))
-
-        frame_was_shown = (
-            isinstance(self.camera, ThreeDCamera) and self.camera.frame in self.mobjects
-        )
-        self.play(*anims + added_anims, **kwargs)
-
-        # Animating the camera frame adds it to the scene; it is a control, not
-        # scene content, unless it was shown before.
-        if (
-            frame_center is not None
-            and isinstance(self.camera, ThreeDCamera)
-            and not frame_was_shown
-        ):
-            self.remove(self.camera.frame)
 
     def add_fixed_orientation_mobjects(self, *mobjects: Mobject, **kwargs: Any) -> None:
         """

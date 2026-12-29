@@ -173,12 +173,14 @@ frames of an animation are significant:
 
 .. code-block:: python
 
-   from manim import Circle, Create
+   from manim import Animation, Circle
 
 
    @frames_comparison(last_frame=False)
-   def test_CircleCreation(scene):
-       scene.play(Create(Circle()))
+   def test_CircleAnimation(scene):
+       circle = Circle()
+       scene.add(circle)
+       scene.play(Animation())
 
 You can also select a different base scene when necessary:
 

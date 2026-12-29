@@ -26,8 +26,6 @@ class ValueTracker(Mobject):
     uses for its update function, and by treating it as a mobject it can
     still be animated and manipulated just like anything else.
 
-    This value changes continuously when animated using the :attr:`animate` syntax.
-
     Examples
     --------
     .. manim:: ValueTrackerExample
@@ -47,14 +45,14 @@ class ValueTracker(Mobject):
                 )
                 self.add(number_line, pointer,label)
                 tracker += 1.5
-                self.wait(1)
+                self.play(Animation(), run_time=1)
                 tracker -= 4
-                self.wait(0.5)
-                self.play(tracker.animate.set_value(5))
-                self.wait(0.5)
-                self.play(tracker.animate.set_value(3))
-                self.play(tracker.animate.increment_value(-2))
-                self.wait(0.5)
+                self.play(Animation(), run_time=0.5)
+                tracker.set_value(5)
+                self.play(Animation(), run_time=0.5)
+                tracker.set_value(3)
+                tracker.increment_value(-2)
+                self.play(Animation(), run_time=0.5)
 
     .. note::
 
@@ -70,7 +68,7 @@ class ValueTracker(Mobject):
                 self.add(label)
                 self.add(tracker)
                 tracker.add_updater(lambda mobject, dt: mobject.increment_value(dt))
-                self.wait(2)
+                self.play(Animation(), run_time=2)
 
     """
 
@@ -210,12 +208,11 @@ class ComplexValueTracker(ValueTracker):
 
     The value is internally stored as a points array [a, b, 0]. This can be accessed directly
     to represent the value geometrically, see the usage example.
-    When the value is set through :attr:`animate`, the value will take a straight path from the
-    source point to the destination point.
 
     Examples
     --------
     .. manim:: ComplexValueTrackerExample
+        :save_last_frame:
 
         class ComplexValueTrackerExample(Scene):
             def construct(self):
@@ -226,10 +223,11 @@ class ComplexValueTracker(ValueTracker):
 
                 self.add(NumberPlane(), dot)
 
-                self.play(tracker.animate.set_value(3+2j))
-                self.play(tracker.animate.set_value(tracker.get_value() * 1j))
-                self.play(tracker.animate.set_value(tracker.get_value() - 2j))
-                self.play(tracker.animate.set_value(tracker.get_value() / (-2 + 3j)))
+                tracker.set_value(3+2j)
+                tracker.set_value(tracker.get_value() * 1j)
+                tracker.set_value(tracker.get_value() - 2j)
+                tracker.set_value(tracker.get_value() / (-2 + 3j))
+                self.play(Animation())  # updaters run during a play
     """
 
     def get_value(self) -> complex:  # type: ignore [override]

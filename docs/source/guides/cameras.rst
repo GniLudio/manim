@@ -26,26 +26,28 @@ The frame of a :class:`.Camera` is an actual mobject called ``frame``. You can
 modify or animate this frame like any other mobject:
 
 .. manim:: CameraExample
+    :save_last_frame:
 
     class CameraExample(Scene):
         def construct(self):
             square = Square().shift(2 * RIGHT)
             self.add(square)
-            self.play(self.camera.frame.animate.move_to(square))
-            self.play(self.camera.frame.animate.scale(0.5))
+            self.camera.frame.move_to(square)
+            self.camera.frame.scale(0.5)
 
 A smaller frame zooms in; a larger frame shows more of the scene. Save and restore the
 frame with the usual mobject operations:
 
-.. manim:: CameraRestoreExample
+.. code-block:: python
 
     class CameraRestoreExample(Scene):
         def construct(self):
             square = Square()
             self.add(square)
             self.camera.frame.save_state()
-            self.play(self.camera.frame.animate.shift(2 * RIGHT).scale(0.5))
-            self.play(Restore(self.camera.frame))
+            self.camera.frame.shift(2 * RIGHT).scale(0.5)
+            self.play(Animation())
+            self.camera.frame.restore()
 
 To keep a mobject in place on screen while the camera moves, for example a title,
 call its :meth:`~.Mobject.fix_in_frame` method.
@@ -110,7 +112,7 @@ It includes manual changes since the last animation and the current camera view:
             square = Square()
             self.add(square)
             self.get_image().save("before.png")
-            self.play(square.animate.shift(RIGHT))
+            square.shift(RIGHT)
             self.get_image().save("after.png")
 
 Use ``scene.show()`` to open a fresh image in PIL's external image viewer. In a
@@ -155,7 +157,7 @@ magnified region of the scene::
     class DetailExample(ZoomedScene):
         def construct(self):
             self.add(Square())
-            self.activate_zooming(animate=False)
+            self.activate_zooming()
             self.get_image().save("detail.png")
 
 Multiple camera views
@@ -177,6 +179,7 @@ There are two independent controls:
 For example, this scene places two detail views above the original objects:
 
 .. manim:: TwoCameraViews
+    :save_last_frame:
 
     class TwoCameraViews(Scene):
         def __init__(self, *, camera_class: type[Camera] = MultiCamera, **kwargs):
@@ -203,10 +206,9 @@ For example, this scene places two detail views above the original objects:
                 self.add(view)
 
             # Zoom the left view without resizing its display.
-            self.play(left_camera.frame.animate.scale(0.5))
+            left_camera.frame.scale(0.5)
             # Pan the right view from the square to the circle.
-            self.play(right_camera.frame.animate.move_to(circle))
-            self.wait()
+            right_camera.frame.move_to(circle)
 
 Call ``self.camera.add_image_mobject_from_camera(view)`` to refresh the display's
 image from its source camera on each draw, then ``self.add(view)`` to show it in

@@ -87,16 +87,14 @@ To check that everything works as expected, first import Manim by running
 in a new code cell. Then create another cell containing the
 following code::
 
-   %%manim -qm -v WARNING SquareToCircle
+   %%manim -qm -v WARNING CircleDemo
 
-   class SquareToCircle(Scene):
+   class CircleDemo(Scene):
       def construct(self):
-         square = Square()
          circle = Circle()
          circle.set_fill(PINK, opacity=0.5)
-         self.play(Create(square))
-         self.play(Transform(square, circle))
-         self.wait()
+         self.add(circle)
+         self.play(Animation())
 
-Upon running this cell, a short animation transforming a square
-into a circle should be rendered and displayed.
+Upon running this cell, a short video showing a circle should be
+rendered and displayed.
