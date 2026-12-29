@@ -59,6 +59,7 @@ from __future__ import annotations
 
 __all__ = [
     "linear",
+    "reverse",
     "smooth",
     "smoothstep",
     "smootherstep",
@@ -96,12 +97,12 @@ class RateFunction(Protocol):
 def unit_interval(function: RateFunction) -> RateFunction:
     @wraps(function)
     def wrapper(t: float, *args: Any, **kwargs: Any) -> float:
-        if 0 <= t <= 1:
+        if t <= 0:
+            return function(0, *args, **kwargs)
+        elif t < 1:
             return function(t, *args, **kwargs)
-        elif t < 0:
-            return 0
         else:
-            return 1
+            return function(1, *args, **kwargs)
 
     return wrapper
 
@@ -122,6 +123,11 @@ def zero(function: RateFunction) -> RateFunction:
 @unit_interval
 def linear(t: float) -> float:
     return t
+
+
+@unit_interval
+def reverse(t: float) -> float:
+    return 1 - t
 
 
 @unit_interval

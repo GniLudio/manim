@@ -224,8 +224,11 @@ your scene by calling the :meth:`~.Scene.play` method.
 
 An animation changes something in the scene over time. :class:`.Animation` is the base
 class: on its own, it changes nothing, which holds the scene for the duration of the
-animation. :class:`.Transform` turns one mobject into another,
+animation. :class:`.Create` draws a mobject, :class:`.Transform` turns one into another,
 :class:`.AnimationGroup` plays several animations, and :class:`.Wait` holds the scene.
+
+To play several animations at once, pass them all to :meth:`~.Scene.play`. They then
+play as an :class:`.AnimationGroup`.
 
 Playing an animation does not add mobjects to the scene; do that first with
 :meth:`~.Scene.add`.

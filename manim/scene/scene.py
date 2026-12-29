@@ -52,6 +52,7 @@ from .._config.output_plan import (
 from .._config.render_session import resolve_render_session
 from .._run.frames import frame_count
 from ..animation.animation import Animation
+from ..animation.composition import AnimationGroup
 from ..camera import Camera, ThreeDCamera
 from ..constants import *
 from ..constants import DEFAULT_AMBIENT_LIGHT
@@ -869,8 +870,7 @@ class Scene:
 
     def play(
         self,
-        animation: Animation | AnimationBuilder[Any] | Mobject[Any],
-        *,
+        *animations: Animation | AnimationBuilder[Any] | Mobject[Any],
         run_time: float = 1.0,
         rate_func: Callable[[float], float] = smooth,
         subcaption: str | None = None,
@@ -878,15 +878,20 @@ class Scene:
         subcaption_offset: float = 0,
         **kwargs: Any,
     ) -> None:
-        r"""Plays an animation in this scene.
+        r"""Plays one or more animations in this scene.
+
+        Several animations are played together, as an :class:`.AnimationGroup`: all
+        take equally long, and those that overlap in time should change different
+        mobjects. Pass ``lag_ratio`` to start them one after another.
 
         Parameters
         ----------
 
-        animation
-            The animation to play.
+        animations
+            The animations to play. The builders returned by ``mobject.animate()``
+            are built right away.
         run_time
-            How long the animation takes, in seconds.
+            How long the whole play takes, in seconds.
         rate_func
             The progress of the animation as a function of the relative time (see
             :mod:`~.rate_functions`). For example, ``rate_func(0.5)`` is how much of
@@ -902,23 +907,52 @@ class Scene:
             An offset (in seconds) for the start time of the
             added subcaption.
         kwargs
-            All other keywords are set as attributes of the animation.
+            All other keywords are set as attributes of the animation, or of the
+            :class:`.AnimationGroup` if there are several.
 
         Raises
         ------
+        TypeError
+            If something else than an animation or an animation builder is passed.
+        ValueError
+            If no animation is passed.
         RuntimeError
             If called while another play call is running, for example
             from an updater. Earlier versions overwrote the running play's
             animation instead.
 
+        Examples
+        --------
+
+        .. manim:: PlaySeveralAnimations
+
+            class PlaySeveralAnimations(Scene):
+                def construct(self):
+                    circle = Circle().shift(2 * LEFT)
+                    square = Square().shift(2 * RIGHT)
+                    self.add(circle, square)
+                    self.play(circle.animate().shift(UP), square.animate().shift(DOWN))
+                    self.play(
+                        circle.animate().shift(DOWN),
+                        square.animate().shift(UP),
+                        lag_ratio=1,
+                        run_time=2,
+                    )
+
         """
-        if isinstance(animation, Animation):
-            pass
-        elif isinstance(animation, AnimationBuilder):
-            animation = animation.build()
-        else:
-            msg = f"Animation must be an animation or an animation builder, not a {type(animation)}."
-            raise TypeError(msg)
+        if not animations:
+            raise ValueError("Scene.play() needs at least one animation.")
+        built: list[Animation] = []
+        for animation in animations:
+            if isinstance(animation, Animation):
+                built.append(animation)
+            elif isinstance(animation, AnimationBuilder):
+                built.append(animation.build())
+            else:
+                msg = f"Animation must be an animation or an animation builder, not a {type(animation)}."
+                raise TypeError(msg)
+        # A single animation is played as it is: a Wait keeps its stop condition.
+        played = built[0] if len(built) == 1 else AnimationGroup(*built)
 
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.
@@ -941,7 +975,7 @@ class Scene:
             return
 
         self._get_manager().play(
-            animation,
+            played,
             run_time=run_time,
             rate_func=rate_func,
             subcaption=subcaption,

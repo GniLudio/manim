@@ -3,11 +3,12 @@ Upgrading from Manim 0.22
 
 This page lists what code written for Manim 0.22 needs to change.
 
-Only ``Animation``, ``AnimationGroup``, ``Transform`` and ``Wait`` are left
----------------------------------------------------------------------------
+Only ``Animation``, ``AnimationGroup``, ``Create``, ``Transform`` and ``Wait`` are left
+---------------------------------------------------------------------------------------
 
-All animations except :class:`.Animation`, :class:`.AnimationGroup`, :class:`.Transform`
-and :class:`.Wait` are removed: ``Create``, ``FadeIn``, ``Succession``, ``Add`` and all others.
+All animations except :class:`.Animation`, :class:`.AnimationGroup`, :class:`.Create`,
+:class:`.Transform` and :class:`.Wait` are removed: ``FadeIn``, ``Succession``, ``Add`` and
+all others.
 On its own, :class:`.Animation` is a placeholder that changes nothing.
 
 :class:`.Animation` no longer takes a mobject, so write ``Animation()`` instead of
@@ -35,15 +36,20 @@ A :class:`.Wait` lasts as long as the ``run_time`` of its play: write
 ``self.play(Wait(), run_time=2)`` instead of ``self.play(Wait(2))``. Its
 ``stop_condition`` argument is keyword-only, and ``frozen_frame`` is removed.
 
-The animations of an :class:`.AnimationGroup` have no run times of their own. Pass their
-proportions as ``durations`` instead, and the length of the whole group as the
-``run_time`` of the play: write
-``self.play(AnimationGroup(a, b, durations=[1, 2]), run_time=3)``. The ``rate_func`` of the
-play applies to the group as a whole. The ``group`` argument is removed.
+The animations of an :class:`.AnimationGroup` have no run times of their own: all take
+equally long. Pass the length of the whole group as the ``run_time`` of the play: write
+``self.play(AnimationGroup(a, b, lag_ratio=1), run_time=2)`` instead of
+``self.play(Succession(a, b))``. The ``rate_func`` of the play applies to the group as a
+whole. Each animation begins when its turn comes. The ``group`` argument is removed.
 
 The mobject of a :class:`.Transform` keeps its place in the scene and the target is never
 added; the ``replace_mobject_with_target_in_scene`` argument is removed. The ``path_func``
 and ``path_arc`` arguments are keyword-only.
+
+:class:`.Create` is an :class:`.AnimationGroup` of the parts of its mobject. Add the mobject
+to the scene before the play. The ``rate_func`` of the play applies to the drawing as a
+whole, not to each part, and ``lag_ratio`` is keyword-only. Instead of ``Uncreate``, play
+``Create`` with a reversed ``rate_func`` and remove the mobject afterwards.
 
 Playing an animation no longer adds mobjects to the scene or removes them. Call
 :meth:`.Scene.add` before the play and :meth:`.Scene.remove` after it. The ``introducer``
@@ -56,9 +62,10 @@ removed. The ``reverse_rate_function`` argument
 is removed as well; pass a reversed function instead, such as
 ``rate_func=lambda t: smooth(1 - t)``.
 
-A play has exactly one animation: :meth:`.Scene.play` and :meth:`.Manager.play` no longer
-take several animations or a list of them. To play several at once, put them into an
-:class:`.AnimationGroup`. ``Scene.animations`` is now ``Scene.animation``, ``Scene.begin_animations`` is
+:meth:`.Scene.play` puts several animations into one :class:`.AnimationGroup`, so they
+share the ``run_time`` and ``rate_func`` of the play. It no longer takes lists of
+animations: unpack them, as in ``self.play(*animations)``. :meth:`.Manager.play` takes
+exactly one animation. ``Scene.animations`` is now ``Scene.animation``, ``Scene.begin_animations`` is
 ``Scene.begin_animation``, and ``Scene.compile_animations`` is removed.
 
 ``run_time`` and ``rate_func`` belong to :meth:`.Scene.play`: write

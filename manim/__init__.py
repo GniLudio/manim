@@ -19,6 +19,8 @@ import numpy as np
 
 from .animation.animation import *
 from .animation.composition import *
+from .animation.creation import *
+from .animation.rate_functions import *
 from .animation.transform import *
 from .appearance import *
 from .camera import *

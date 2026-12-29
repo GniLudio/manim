@@ -7,10 +7,10 @@ from typing import Any, TypeVar
 
 __all__ = ["settable_defaults"]
 
-_ClassT = TypeVar("_ClassT", bound=type)
+_T = TypeVar("_T")
 
 
-def settable_defaults(cls: _ClassT) -> _ClassT:
+def settable_defaults(cls: type[_T]) -> type[_T]:
     """Class decorator that adds a ``set_default`` class method.
 
     ``set_default`` changes the default values of the keyword arguments with which a
@@ -80,5 +80,5 @@ def settable_defaults(cls: _ClassT) -> _ClassT:
         method.__module__ = cls.__module__
         method.__qualname__ = f"{cls.__qualname__}.{method.__name__}"
         setattr(cls, method.__name__, classmethod(method))
-    cls._original__init__ = cls.__init__  # type: ignore[attr-defined, misc]
+    cls._original__init__ = cls.__init__  # type: ignore[attr-defined]
     return cls

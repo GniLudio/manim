@@ -9,6 +9,7 @@ __module_test__ = "creation"
 @frames_comparison(last_frame=False)
 def test_create(scene):
     square = Square()
+    scene.add(square)
     scene.play(Create(square))
 
 
