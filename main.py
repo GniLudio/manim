@@ -3,13 +3,13 @@ from manim import *
 
 class TestScene(Scene):
     def construct(self) -> None:
-        group = Group(Circle(), Square(), Star(), Ellipse()).arrange_in_grid()
-        self.add(group)
+        mob = Group(Circle(), Square(), Star(), Ellipse()).arrange_in_grid(buff=1)
+        self.add(mob)
         self.play(
             AnimationGroup(
-                Create(group),
-                Reverse(Create(group)),
-                lag_ratio=1.0,
+                Create(mob),
+                Reverse(Create(mob)),
+                lag_ratio=1.5,
             ),
             run_time=10.0,
             rate_func=linear,
