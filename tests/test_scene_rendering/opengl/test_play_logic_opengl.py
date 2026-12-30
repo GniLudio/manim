@@ -30,11 +30,11 @@ def test_t_values(config, using_temp_opengl_config, disabling_caching, frame_rat
     """Test that the framerate corresponds to the number of t values generated"""
     config.frame_rate = frame_rate
     scene = SquareToCircle()
-    scene.update_to_time = Mock()
+    scene.update = Mock()
     scene.render()
-    assert scene.update_to_time.call_count == config["frame_rate"]
+    assert scene.update.call_count == config["frame_rate"]
     np.testing.assert_allclose(
-        ([call.args[0] for call in scene.update_to_time.call_args_list]),
+        np.cumsum([call.args[0] for call in scene.update.call_args_list]),
         np.arange(0, 1, 1 / config["frame_rate"]),
     )
 
@@ -44,30 +44,31 @@ def test_t_values_with_skip_animations(
 ):
     """Skipped plays without updaters go to their end in one step."""
     scene = SquareToCircle()
-    scene.update_to_time = Mock()
+    scene.update = Mock()
     scene.skip_animations = True
     scene.render()
-    assert scene.update_to_time.call_count == 1
+    assert scene.update.call_count == 1
+
+
+def last_play(scene):
+    """What the run loop recorded about the last play of the scene."""
+    return scene._get_manager()._loop.record.entries[-1]
 
 
 def test_static_wait_detection(using_temp_opengl_config, disabling_caching):
     """Test if a static wait (wait that freeze the frame) is correctly detected"""
     scene = SceneWithStaticWait()
     scene.render()
-    # Test is is_static_wait of the Wait animation has been set to True by compile_animation_ata
-    assert scene.animations[0].is_static_wait
-    assert scene.is_current_animation_frozen_frame()
+    assert last_play(scene)["frozen"]
 
 
 def test_non_static_wait_detection(using_temp_opengl_config, disabling_caching):
     scene = SceneWithNonStaticWait()
     scene.render()
-    assert not scene.animations[0].is_static_wait
-    assert not scene.is_current_animation_frozen_frame()
+    assert not last_play(scene)["frozen"]
     scene = SceneWithSceneUpdater()
     scene.render()
-    assert not scene.animations[0].is_static_wait
-    assert not scene.is_current_animation_frozen_frame()
+    assert not last_play(scene)["frozen"]
 
 
 def test_frozen_frame(using_temp_opengl_config, disabling_caching):
@@ -84,10 +85,10 @@ def test_t_values_with_cached_data(using_temp_opengl_config, monkeypatch):
     # Simulate cache hits without assembling nonexistent cached segments.
     monkeypatch.setattr(writer, "is_already_cached", Mock(return_value=True))
     monkeypatch.setattr(writer, "finish", Mock())
-    scene.update_to_time = Mock()
+    scene.update = Mock()
 
     scene.render()
-    assert scene.update_to_time.call_count == 10
+    assert scene.update.call_count == 10
 
 
 @pytest.mark.parametrize(
@@ -98,9 +99,9 @@ def test_t_values_save_last_frame(config, using_temp_opengl_config, still_config
     """Still output takes one step per play without updaters, and draws once."""
     config.update(still_config)
     scene = SquareToCircle()
-    scene.update_to_time = Mock()
+    scene.update = Mock()
     scene.render()
-    assert scene.update_to_time.call_count == 1
+    assert scene.update.call_count == 1
 
 
 def test_animate_with_changed_custom_attribute(using_temp_opengl_config):

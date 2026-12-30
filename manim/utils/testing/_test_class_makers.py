@@ -17,18 +17,29 @@ if TYPE_CHECKING:
 
 
 class _FrameChecker(_RunListener):
-    """Pass every frame of the rendered output to a frames tester, in order."""
+    """Pass every frame of the rendered output to a frames tester, in order.
 
-    def __init__(self, manager: Manager, tester: _FramesTester) -> None:
+    Without a tester, it only keeps track of the last play.
+    """
+
+    def __init__(self, manager: Manager, tester: _FramesTester | None) -> None:
         self._manager = manager
         self._tester = tester
         self._count = 0
+        self.time_left: float | None = None
+        """The time from the last frame of the last play to its end, if any was played."""
 
     def frame(self, frame: _Frame) -> None:
-        if frame.play.in_output and not self._manager.skip_animations:
+        self.time_left = frame.play.run_time - frame.offset
+        if (
+            self._tester is not None
+            and frame.play.in_output
+            and not self._manager.skip_animations
+        ):
             self.check(frame.pixels())
 
     def check(self, pixels: RGBAPixelArray) -> None:
+        assert self._tester is not None
         self._tester.check_frame(self._count, pixels)
         self._count += 1
 
@@ -48,11 +59,9 @@ def _make_test_scene_class(
     class _TestedScene(base_scene):  # type: ignore[valid-type, misc]
         def setup(self) -> None:
             super().setup()
-            self._frame_checker = None
-            if frames_tester is not None:
-                manager = self._get_manager()
-                self._frame_checker = _FrameChecker(manager, frames_tester)
-                manager._add_listener(self._frame_checker)
+            manager = self._get_manager()
+            self._frame_checker = _FrameChecker(manager, frames_tester)
+            manager._add_listener(self._frame_checker)
 
         def construct(self) -> None:
             construct_test(self)
@@ -60,11 +69,9 @@ def _make_test_scene_class(
             # The frames of a play end one frame before its end: go to the end of
             # the last play, and check that state too. The animation is already
             # finished there, only the updaters are not.
-            if self.animation is not None:
-                dt = self.duration - self.last_t
-                self.update_mobjects(dt)
-                self.update_self(dt)
-                if self._frame_checker is not None:
+            if self._frame_checker.time_left is not None:
+                self.update(self._frame_checker.time_left)
+                if frames_tester is not None:
                     self._frame_checker.check(np.asarray(self.get_image()))
 
     return _TestedScene

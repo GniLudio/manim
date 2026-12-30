@@ -7,6 +7,7 @@ from manim.animation.animation import Animation, Wait
 from manim.animation.composition import AnimationGroup, Succession
 from manim.animation.transform import Transform
 from manim.constants import DOWN, RIGHT, UP
+from manim.manager import Manager
 from manim.mobject.geometry.arc import Circle, Dot
 from manim.mobject.geometry.polygram import Square
 from manim.scene.scene import Scene
@@ -230,32 +231,48 @@ def test_animationgroup_begins_and_finishes_each_animation_once(dry_run, rate_fu
     assert [animation.finished for animation in animations] == [1, 1, 1]
 
 
-def test_play_groups_several_animations(dry_run):
+@pytest.fixture
+def played(monkeypatch):
+    """The animations that scenes pass to their managers."""
+    animations = []
+    play = Manager.play
+
+    def record(manager, animation, **kwargs):
+        animations.append(animation)
+        play(manager, animation, **kwargs)
+
+    monkeypatch.setattr(Manager, "play", record)
+    return animations
+
+
+def test_play_groups_several_animations(dry_run, played):
     square, circle = Square(), Circle()
     scene = Scene()
     scene.add(square, circle)
     scene.play(square.animate().shift(UP), circle.animate().shift(DOWN), run_time=2)
-    assert isinstance(scene.animation, AnimationGroup)
+    [animation] = played
+    assert isinstance(animation, AnimationGroup)
     assert scene.time == pytest.approx(2)
     np.testing.assert_allclose(square.get_center(), UP, atol=1e-9)
     np.testing.assert_allclose(circle.get_center(), DOWN, atol=1e-9)
 
 
-def test_play_passes_lag_ratio_to_the_group(dry_run):
+def test_play_passes_lag_ratio_to_the_group(dry_run, played):
     dot = Dot()
     scene = Scene()
     scene.add(dot)
     scene.play(Transform(dot, Dot(RIGHT)), Transform(dot, Dot(UP)), lag_ratio=1)
-    assert scene.animation.lag_ratio == 1
+    [animation] = played
+    assert animation.lag_ratio == 1
     np.testing.assert_allclose(dot.get_center(), UP, atol=1e-9)
 
 
-def test_play_does_not_group_a_single_animation(dry_run):
+def test_play_does_not_group_a_single_animation(dry_run, played):
     """A single Wait can end the play early."""
     wait = Wait(stop_condition=lambda: True)
     scene = Scene()
     scene.play(wait)
-    assert scene.animation is wait
+    assert played == [wait]
     assert scene.time < 1
 
 

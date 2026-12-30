@@ -261,7 +261,7 @@ def test_scene_play_adds_subcaption_with_explicit_duration(dry_run, monkeypatch)
     renderer_play = Mock(
         side_effect=lambda *args, **kwargs: setattr(scene._get_manager(), "time", 4.5)
     )
-    monkeypatch.setattr(scene._get_manager(), "_play", renderer_play)
+    monkeypatch.setattr(scene._get_manager()._loop, "play", renderer_play)
     animation = Wait()
 
     scene.play(
@@ -296,7 +296,7 @@ def test_scene_play_preserves_scene_add_subcaption_override(dry_run, monkeypatch
     renderer_play = Mock(
         side_effect=lambda *args, **kwargs: setattr(scene._get_manager(), "time", 4.5)
     )
-    monkeypatch.setattr(scene._get_manager(), "_play", renderer_play)
+    monkeypatch.setattr(scene._get_manager()._loop, "play", renderer_play)
 
     scene.play(
         Wait(),
@@ -318,7 +318,7 @@ def test_scene_play_uses_animation_duration_for_default_subcaption_after_skip(
     renderer_play = Mock(
         side_effect=lambda *args, **kwargs: setattr(scene._get_manager(), "time", 3.5)
     )
-    monkeypatch.setattr(scene._get_manager(), "_play", renderer_play)
+    monkeypatch.setattr(scene._get_manager()._loop, "play", renderer_play)
 
     scene.play(Wait(), subcaption="Hello")
 

@@ -202,7 +202,6 @@ class _Progress(_RunListener):
             ascii=True if platform.system() == "Windows" else None,
             disable=config["progress_bar"] == "none",
         )
-        self._manager.scene.time_progression = self._bar
 
     def frame(self, frame: _Frame) -> None:
         if self._bar is not None:

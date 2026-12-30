@@ -81,7 +81,7 @@ class _SegmentCache(Generic[_SceneT]):
                 # The animation does not know its timing.
                 "play": {
                     "run_time": float(play.run_time),
-                    "rate_func": scene._rate_func,
+                    "rate_func": play.rate_func,
                     "frozen": play.frozen,
                 },
                 "execution": {

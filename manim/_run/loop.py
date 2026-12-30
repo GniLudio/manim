@@ -5,8 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from manim.utils.rate_functions import RateFunction
-
 from ..animation.animation import Wait
 from ..renderer.protocol import PixelFrame
 from ..scene.audio_mixer import _Sound
@@ -22,6 +20,7 @@ if TYPE_CHECKING:
     from ..renderer.protocol import Frame
     from ..scene.scene import Scene
     from ..typing import RGBAPixelArray
+    from ..utils.rate_functions import RateFunction
     from .cache import _SegmentCache
     from .mode import _RunMode
     from .selection import _OutputSelection
@@ -31,7 +30,7 @@ __all__: list[str] = []
 
 @dataclass(frozen=True, slots=True)
 class _Play:
-    """A play or wait call, as its frames start."""
+    """A play or wait call: all there is to know about it before its frames start."""
 
     index: int
     """0 for the first play or wait call of the scene, 1 for the next, and so on."""
@@ -39,6 +38,8 @@ class _Play:
     """The index of the play's first frame in the scene's frame sequence."""
     run_time: float
     """The requested run time in seconds."""
+    rate_func: RateFunction
+    """The progress of the animation as a function of the relative time."""
     animation: Animation
     frozen: bool
     """Whether the play is a frozen wait: one frame shown for its whole duration."""
@@ -194,6 +195,9 @@ class _RunLoop:
     Every play steps through all of its frames, also when it is left out of the
     output or reused from the cache: the scene always reaches the same state as
     in a full render. Whether a frame is drawn is up to the listeners.
+
+    The loop alone begins, interpolates and finishes the animations. It asks the
+    scene to update, but the scene knows nothing about the current play.
     """
 
     def __init__(
@@ -236,33 +240,31 @@ class _RunLoop:
             )
         self._playing = True
         try:
-            self._play(animation, run_time=run_time, rate_func=rate_func)
+            self._run(self._prepare(animation, run_time, rate_func))
         finally:
             self._playing = False
 
-    def _play(
-        self,
-        animation: Animation,
-        *,
-        run_time: float,
-        rate_func: RateFunction,
-    ) -> None:
+    def _prepare(
+        self, animation: Animation, run_time: float, rate_func: RateFunction
+    ) -> _Play:
+        """Decide everything about a play before it starts."""
         manager = self.manager
-        scene = manager.scene
-        state = manager._execution
         index = manager.num_plays
         in_output = self.selection.start_play(index)
-        scene.compile_animation_data(animation, run_time=run_time, rate_func=rate_func)
         play = _Play(
             index=index,
-            first_frame=state.frame,
-            run_time=scene.duration,
+            first_frame=manager._execution.frame,
+            run_time=run_time,
+            rate_func=rate_func,
             animation=animation,
-            frozen=scene.is_current_animation_frozen_frame(),
+            frozen=_is_frozen(animation, manager.scene),
             in_output=in_output,
         )
-        if self.cache is not None:
-            play = self.cache.look_up(play)
+        return play if self.cache is None else self.cache.look_up(play)
+
+    def _run(self, play: _Play) -> None:
+        """Run a play and report it to the listeners."""
+        manager = self.manager
         # For code outside the loop that asks whether the current play draws;
         # listeners read play.drawn.
         manager.skip_animations = not play.drawn
@@ -289,33 +291,34 @@ class _RunLoop:
         """Run the play's animation, from its beginning to its finish."""
         scene = self.manager.scene
         state = self.manager._execution
+        animation = play.animation
         rate = self.manager.session_spec.frame_rate
         count = frame_count(play.run_time, rate)
-        play.animation.begin()
-        play.animation.interpolate(scene._rate_func(0))
+
+        animation.begin()
+        animation.interpolate(play.rate_func(0))
         if play.frozen:
             self._frame(play, state.frame, count, 0.0)
             state.frame += count
-            count = 0
-        elif count and self._unobserved(play, scene):
-            # Only the end state matters: go to the last frame in one step, at
-            # the same scene time as when stepping through every frame.
-            state.frame += count - 1
-            offset = (count - 1) / rate
-            scene.update_to_time(offset)
-            self._frame(play, state.frame, 1, offset)
-            state.frame += 1
-            count = 0
-        for index in range(count):
-            offset = index / rate
-            scene.update_to_time(offset)
-            self._frame(play, state.frame, 1, offset)
-            # Stop conditions and finish() see the end of the frame.
-            state.frame += 1
-            if play.stop_condition is not None and play.stop_condition():
-                break
-        play.animation.interpolate(scene._rate_func(1))
-        play.animation.finish()
+        else:
+            # If only the end state matters, go to the last frame in one step, at the
+            # same scene time as when stepping through every frame.
+            first = count - 1 if count and self._unobserved(play, scene) else 0
+            state.frame += first
+            last_offset = 0.0
+            for index in range(first, count):
+                offset = index / rate
+                if index > 0:
+                    animation.interpolate(play.rate_func(offset / play.run_time))
+                scene.update(offset - last_offset)
+                last_offset = offset
+                self._frame(play, state.frame, 1, offset)
+                # Stop conditions and finish() see the end of the frame.
+                state.frame += 1
+                if play.stop_condition is not None and play.stop_condition():
+                    break
+        animation.interpolate(play.rate_func(1))
+        animation.finish()
         if not play.frozen:
             scene.update_mobjects(0)
 
@@ -351,3 +354,12 @@ class _RunLoop:
             self.selection.start_section(marker.skip_animations)
         for listener in self.listeners:
             listener.marker(marker)
+
+
+def _is_frozen(animation: Animation, scene: Scene) -> bool:
+    """Whether a play of ``animation`` is a wait that shows a single frame."""
+    if not isinstance(animation, Wait):
+        return False
+    if animation.frozen_frame is not None:
+        return animation.frozen_frame
+    return animation.stop_condition is None and not scene.has_time_based_updaters()

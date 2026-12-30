@@ -52,7 +52,7 @@ from .._config.output_plan import (
 )
 from .._config.render_session import resolve_render_session
 from .._run.frames import frame_count
-from ..animation.animation import Animation, Wait
+from ..animation.animation import Wait
 from ..animation.composition import AnimationGroup
 from ..camera import Camera, ThreeDCamera
 from ..constants import *
@@ -197,11 +197,6 @@ class Scene:
         self.random_seed = random_seed if random_seed is not None else config.seed
         self.skip_animations = skip_animations
 
-        self.animation: Animation | None = None
-        self.time_progression: tqdm[float] | None = None
-        self.duration: float = 0.0
-        self._rate_func: Callable[[float], float] = smooth
-        self.last_t = 0.0
         self.queue: Queue[SceneInteractAction] = Queue()
         self.skip_animation_preview = False
         self.widgets: list[dict[str, Any]] = []
@@ -309,7 +304,7 @@ class Scene:
         result = cls.__new__(cls)
         clone_from_id[id(self)] = result
         for k, v in self.__dict__.items():
-            if k in ["manager", "_renderer", "time_progression", "_log_buffer"]:
+            if k in ["manager", "_renderer", "_log_buffer"]:
                 continue
             if k == "camera_class":
                 setattr(result, k, v)
@@ -453,6 +448,38 @@ class Scene:
             List of attributes of the passed identifiers.
         """
         return [getattr(self, key) for key in keys]
+
+    def update(self, dt: float) -> None:
+        """Run the updaters of all mobjects, then those of the scene.
+
+        Called for every frame of a play, after its animation was interpolated.
+
+        Parameters
+        ----------
+        dt
+            Scene time since the last update.
+
+        See Also
+        --------
+        :meth:`update_mobjects`, :meth:`update_self`
+        """
+        self.update_mobjects(dt)
+        self.update_self(dt)
+
+    def has_time_based_updaters(self) -> bool:
+        """Whether the scene can change over time without an animation.
+
+        That is the case if :attr:`always_update_mobjects` is set, or if the scene or any
+        of its mobjects has time-based updaters.
+        """
+        return (
+            self.always_update_mobjects
+            or bool(self.updaters)
+            or any(
+                mobject.has_time_based_updater()
+                for mobject in self.get_mobject_family_members()
+            )
+        )
 
     def update_mobjects(self, dt: float) -> None:
         """
@@ -947,6 +974,7 @@ class Scene:
             animation = as_animation(animations[0])
         else:
             animation = AnimationGroup(*animations, lag_ratio=lag_ratio)
+        run_time = self.validate_run_time(run_time, self.play)
 
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.
@@ -998,7 +1026,7 @@ class Scene:
             If True, updaters do not run, and a single frame is drawn and shown for the
             whole ``duration``. If False, updaters run and every frame is drawn. If None
             (the default), the frame is frozen if nothing in the scene depends on time,
-            see :meth:`is_current_animation_frozen_frame`.
+            see :meth:`has_time_based_updaters`.
 
         See also
         --------
@@ -1044,63 +1072,6 @@ class Scene:
         """
         max_time = self.validate_run_time(max_time, self.wait_until, "max_time")
         self.wait(max_time, stop_condition=stop_condition)
-
-    def is_current_animation_frozen_frame(self) -> bool:
-        """Whether the current play is a :class:`.Wait` that shows a single frame.
-
-        Unless its ``frozen_frame`` argument decides, a wait is frozen if it has no stop
-        condition, :attr:`always_update_mobjects` is not set, and neither the scene nor
-        any of its mobjects has time-based updaters.
-        """
-        animation = self.animation
-        if not isinstance(animation, Wait):
-            return False
-        if animation.frozen_frame is not None:
-            return animation.frozen_frame
-        return not (
-            animation.stop_condition is not None
-            or self.always_update_mobjects
-            or self.updaters
-            or any(
-                mobject.has_time_based_updater()
-                for mobject in self.get_mobject_family_members()
-            )
-        )
-
-    def compile_animation_data(
-        self,
-        animation: Animation,
-        *,
-        run_time: float = 1.0,
-        rate_func: Callable[[float], float] = smooth,
-    ) -> Self:
-        """Prepare an animation and its run time for a play call.
-
-        The manager's run loop begins, steps and finishes the animation afterward.
-
-        Parameters
-        ----------
-        animation
-            The animation to play.
-        run_time
-            How long the animation takes, in seconds.
-        rate_func
-            The progress of the animation as a function of the relative time.
-
-        Returns
-        -------
-        self
-            This scene.
-        """
-        if not isinstance(animation, Animation):
-            raise TypeError(f"Unexpected argument {animation} passed to Scene.play().")
-        self.animation = animation
-
-        self.last_t = 0
-
-        self.duration = self.validate_run_time(run_time, self.play)
-        self._rate_func = rate_func
-        return self
 
     def _preview(self) -> Preview | None:
         """The preview handle of the scene's manager (``None`` without a live
@@ -1268,8 +1239,7 @@ class Scene:
                 dt = time.time() - last_time
                 last_time = time.time()
                 self._get_manager()._render_preview_frame()
-                self.update_mobjects(dt)
-                self.update_self(dt)
+                self.update(dt)
 
         # Join the keyboard thread if necessary.
         if shell is not None and keyboard_thread_needs_join:
@@ -1398,14 +1368,6 @@ class Scene:
 
         if not update:
             dpg.start_dearpygui()
-
-    def update_to_time(self, t: float) -> None:
-        dt = t - self.last_t
-        self.last_t = t
-        assert self.animation is not None
-        self.animation.interpolate(self._rate_func(t / self.duration))
-        self.update_mobjects(dt)
-        self.update_self(dt)
 
     def add_subcaption(
         self, content: str, duration: float = 1, offset: float = 0

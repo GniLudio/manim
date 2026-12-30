@@ -842,54 +842,35 @@ class Manager(Generic[SceneT]):
         closes_log = self._log_handler is None and self._scope_depth == 0
         self._open_log_handler()
         try:
-            self._captioned_play(
-                animation,
-                run_time=run_time,
-                rate_func=rate_func,
-                subcaption=subcaption,
-                subcaption_duration=subcaption_duration,
-                subcaption_offset=subcaption_offset,
-            )
+            start_time = self.time
+            rollback = self._play_rollback()
+            try:
+                self._loop.play(animation, run_time=run_time, rate_func=rate_func)
+                # A stop condition may end the play before its run time is over.
+                elapsed = self.time - start_time
+
+                if subcaption:
+                    if subcaption_duration is None:
+                        subcaption_duration = elapsed
+                    # Place the caption relative to the start of this play, through
+                    # Scene's public API so its customization hook is preserved.
+                    self.scene.add_subcaption(
+                        content=subcaption,
+                        duration=subcaption_duration,
+                        offset=-elapsed + subcaption_offset,
+                    )
+            except (EndSceneEarlyException, RerunSceneException):
+                # Leave early scene endings and rerun requests for the caller to handle.
+                raise
+            except BaseException:
+                # Discard only this play: the caller may handle the error and keep
+                # going, as in an interactive session. render() and the end of a
+                # ``with manager:`` block close the remaining resources.
+                rollback()
+                raise
         finally:
             if closes_log:
                 self._close_log_handler()
-
-    def _captioned_play(
-        self,
-        animation: Animation,
-        *,
-        run_time: float,
-        rate_func: RateFunction,
-        subcaption: str | None,
-        subcaption_duration: float | None,
-        subcaption_offset: float,
-    ) -> None:
-        start_time = self.time
-        rollback = self._play_rollback()
-        try:
-            self._play(animation, run_time=run_time, rate_func=rate_func)
-            # A stop condition may end the play before its run time is over.
-            elapsed = self.time - start_time
-
-            if subcaption:
-                if subcaption_duration is None:
-                    subcaption_duration = elapsed
-                # Place the caption relative to the start of this play, through
-                # Scene's public API so its customization hook is preserved.
-                self.scene.add_subcaption(
-                    content=subcaption,
-                    duration=subcaption_duration,
-                    offset=-elapsed + subcaption_offset,
-                )
-        except (EndSceneEarlyException, RerunSceneException):
-            # Leave early scene endings and rerun requests for the caller to handle.
-            raise
-        except BaseException:
-            # Discard only this play: the caller may handle the error and keep
-            # going, as in an interactive session. render() and the end of a
-            # ``with manager:`` block close the remaining resources.
-            rollback()
-            raise
 
     def _play_rollback(self) -> Callable[[], None]:
         """Return a callback that undoes what a failed play did to the run's
@@ -979,16 +960,6 @@ class Manager(Generic[SceneT]):
         """
         loop = self._loop
         loop.listeners = (*loop.listeners, listener)
-
-    def _play(
-        self,
-        animation: Animation,
-        *,
-        run_time: float,
-        rate_func: RateFunction,
-    ) -> None:
-        """Play animations through the run loop; :meth:`play` checks and rolls back."""
-        self._loop.play(animation, run_time=run_time, rate_func=rate_func)
 
     @cached_property
     def _wants_frame_pixels(self) -> bool:

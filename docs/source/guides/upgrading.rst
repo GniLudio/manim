@@ -36,8 +36,8 @@ A :class:`.Wait` lasts as long as the ``run_time`` of its play: write
 ``self.play(Wait(), run_time=2)`` instead of ``self.play(Wait(2))``, or keep using
 :meth:`.Scene.wait`, :meth:`.Scene.pause` and :meth:`.Scene.wait_until`. Its
 ``stop_condition`` and ``frozen_frame`` arguments are keyword-only. ``Wait.is_static_wait``
-and ``Scene.should_update_mobjects`` are removed; use
-:meth:`.Scene.is_current_animation_frozen_frame`.
+and ``Scene.should_update_mobjects`` are removed; :meth:`.Scene.has_time_based_updaters`
+tells whether waits are drawn frame by frame.
 
 The animations of an :class:`.AnimationGroup` have no run times of their own: all take
 equally long, or as long relative to each other as its ``durations`` argument says. Pass
@@ -71,8 +71,14 @@ share the ``run_time`` and ``rate_func`` of the play. It no longer takes lists o
 animations: unpack them, as in ``self.play(*animations)``. Its ``lag_ratio`` argument is
 passed to that group; other keywords are no longer set on the animations but raise a
 :class:`TypeError`. :meth:`.Manager.play` takes
-exactly one animation. ``Scene.animations`` is now ``Scene.animation``, and
-``Scene.begin_animations`` and ``Scene.compile_animations`` are removed.
+exactly one animation.
+
+A scene no longer knows about its current play, which is up to the run loop of its
+:class:`.Manager`. The attributes ``Scene.animations``, ``duration``, ``last_t``,
+``stop_condition`` and ``time_progression`` are removed, with the methods
+``Scene.compile_animations``, ``compile_animation_data``, ``begin_animations``,
+``is_current_animation_frozen_frame`` and ``update_to_time``. For each frame, the loop
+interpolates the animation and calls :meth:`.Scene.update`.
 
 ``run_time`` and ``rate_func`` belong to :meth:`.Scene.play`: write
 ``self.play(animation, run_time=2)`` instead of passing them to the animation. The attributes and the methods ``Animation.set_run_time``, ``get_run_time``,

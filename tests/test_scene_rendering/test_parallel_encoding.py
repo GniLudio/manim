@@ -849,8 +849,7 @@ _MID_PLAY_FAILURE_SCENE_SOURCE = textwrap.dedent(
             square = Square()
 
             def fail(mobject, dt):
-                # compile_animation_data pre-runs updaters with dt=0 before
-                # the partial movie stream opens; only raise during playback.
+                # The first frame runs updaters with dt=0; only raise after it.
                 if dt > 0:
                     raise RuntimeError("updater failure mid-play")
 

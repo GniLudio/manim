@@ -75,7 +75,7 @@ def test_when_animation_is_cached(using_temp_config):
         scene.render()
         partial_movie_files.append(scene._get_manager().file_writer.partial_movie_files)
     scene = SquareToCircle()
-    scene.update_to_time = Mock()
+    scene.update = Mock()
     scene.render()
     assert scene._get_manager().file_writer.is_already_cached(
         scene._get_manager().animations_hashes[0],
@@ -84,7 +84,7 @@ def test_when_animation_is_cached(using_temp_config):
     # As there might have been several hashes, a list is used.
     assert scene._get_manager().file_writer.partial_movie_files in partial_movie_files
     # Check that manim correctly skipped the animation.
-    scene.update_to_time.assert_called_once_with(1)
+    scene.update.assert_called_once_with(1)
     # Check that the output video has been generated.
     assert_file_exists(scene._get_manager().file_writer.final_file_path)
 

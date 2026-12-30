@@ -80,7 +80,7 @@ class Wait(Animation):
         If True, a play of only this wait draws a single frame, shows it for the whole
         ``run_time`` and runs no updaters. If False, it steps through every frame. If
         None (the default), the frame is frozen if nothing in the scene depends on time,
-        see :meth:`.Scene.is_current_animation_frozen_frame`.
+        see :meth:`.Scene.has_time_based_updaters`.
 
     Raises
     ------

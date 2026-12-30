@@ -176,9 +176,9 @@ def test_skipped_plays_step_only_when_something_runs_per_frame(
             self.square = square
 
     steps = []
-    update = Scene.update_to_time
+    update = Scene.update
     monkeypatch.setattr(
-        Scene, "update_to_time", lambda scene, t: steps.append(t) or update(scene, t)
+        Scene, "update", lambda scene, dt: steps.append(dt) or update(scene, dt)
     )
     with tempconfig({**SETTINGS, "media_dir": str(tmp_path)}):
         full = Moves()
