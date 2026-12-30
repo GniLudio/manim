@@ -3,8 +3,9 @@ from typing import Protocol, Self, runtime_checkable
 
 from manim.animation.animation import Animation
 from manim.animation.composition import AnimationGroup
-from manim.animation.rate_functions import Reverse
 from manim.mobject.mobject import Mobject
+from manim.utils.deprecation import deprecated
+from manim.utils.rate_functions import reverse
 
 __all__ = [
     "Create",
@@ -28,14 +29,7 @@ class ShowPartial(AnimationGroup):
 
     def begin(self) -> None:
         pieces = self.mobject.family_members_with_points()
-        if pieces:
-            self.animations = tuple(ShowPartialPiece(sub) for sub in pieces)
-            # Only here is it known how many pieces there are.
-            self.durations = self.piece_durations or [1.0] * len(pieces)
-        else:
-            # Nothing to draw: play a placeholder that changes nothing.
-            self.animations = (Animation(),)
-            self.durations = [1.0]
+        self.animations = tuple(ShowPartialPiece(piece) for piece in pieces)
         return super().begin()
 
 
@@ -56,22 +50,11 @@ class Create(ShowPartial):
         )
 
 
-class Uncreate(Reverse):
-    def __init__(
-        self,
-        mobject: Mobject[Mobject],
-        *,
-        lag_ratio: float = 1,
-        durations: Sequence[float] | None = None,
-        apply_all_at_start: bool = True,
-    ) -> None:
-        animation = Create(
-            mobject,
-            lag_ratio=lag_ratio,
-            durations=durations,
-            apply_all_at_start=apply_all_at_start,
-        )
-        super().__init__(animation)
+@deprecated(replacement="Reverse(Create)")
+class Uncreate(Create):
+    def interpolate(self, alpha: float) -> None:
+        alpha = reverse(alpha)
+        return super().interpolate(alpha)
 
 
 class ShowPartialPiece(Animation):
