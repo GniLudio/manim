@@ -82,6 +82,7 @@ class _SegmentCache(Generic[_SceneT]):
                 "play": {
                     "run_time": float(play.run_time),
                     "rate_func": scene._rate_func,
+                    "frozen": play.frozen,
                 },
                 "execution": {
                     "clock": _CLOCK_VERSION,

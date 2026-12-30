@@ -16,7 +16,7 @@ A deep dive into Manim's internals
     are the only animation classes Manim still provides, and they work
     differently from what this guide describes. The toy example and the parts of this
     guide about ``ReplacementTransform``, ``Create``,
-    ``FadeOut``, ``.animate`` and ``Scene.wait`` describe classes and methods that
+    ``FadeOut`` and ``.animate`` describe classes and methods that
     have been removed; the example does not run as written.
 
 Introduction

@@ -1,7 +1,7 @@
 Export a scene timeline
 =======================
 
-A *timeline* lists the play, section, caption, and sound calls of a scene,
+A *timeline* lists the play, wait, section, caption, and sound calls of a scene,
 with the scene time at which each call happened and the line of code that made
 it. Manim can record a timeline while it renders a scene, or while it
 :doc:`evaluates <evaluation>` the scene without rendering, which is much faster.
@@ -136,7 +136,7 @@ Top-level fields
     ``path`` (the file name) and the ``sha256`` hash of its contents. ``null``
     if the scene class has no source file.
 ``entries``
-    One entry for each play, section, caption, and sound call, in the order
+    One entry for each play, wait, section, caption, and sound call, in the order
     in which the calls were made. Captions passed to ``play()`` with
     ``subcaption=...`` follow their play entry.
 
@@ -151,7 +151,7 @@ example from code run with ``exec()``.
 
 The other fields depend on the kind:
 
-``play``
+``play`` and ``wait``
     ``end``
         The scene time when the call ended. It can differ from ``start +
         run_time`` because animations are rounded to whole frames,
@@ -159,8 +159,9 @@ The other fields depend on the kind:
     ``run_time``
         The requested run time.
     ``frozen``
-        Always ``false``. Timelines of earlier versions have entries of kind
-        ``wait``, for which it can be ``true``.
+        ``true`` for a wait that shows a single unchanging frame, such as
+        ``self.wait()`` without updaters. Manim draws such a wait once and repeats
+        that frame.
     ``animations``
         A list with the animation of the call: its ``type`` (class name) and
         ``run_time``. Timelines of earlier versions can list several.

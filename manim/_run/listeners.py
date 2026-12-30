@@ -59,7 +59,7 @@ class _Encoder(_RunListener):
             and not manager.scene.skip_animation_preview
             and manager._wants_frame_pixels
         ):
-            manager.file_writer.write_frame(frame.pixels())
+            manager.file_writer.write_frame(frame.pixels(), repeat=frame.repeat)
 
     def play_finished(self, play: _Play) -> None:
         writer = self._manager.file_writer
@@ -117,7 +117,8 @@ class _Preview(_RunListener):
             return
         # Shown where the renderer drew it, without reading its pixels back.
         drawn = frame.drawn()
-        until = frame.offset
+        # A frozen frame stays for the whole play; others until the next frame.
+        until = frame.play.run_time if frame.play.frozen else frame.offset
         preview.present(drawn)
         # Shown once; the window keeps handling its events until the frame's time.
         while (remaining := until - (time.monotonic() - self._start)) > 0:
@@ -153,7 +154,7 @@ class _FrameRequests(_RunListener):
         def start(index: int) -> float:
             return offset + index / rate
 
-        end = frame.index + 1
+        end = frame.index + frame.repeat
         times, limit = self._times, start(end)
         while self._next < len(times) and times[self._next] < limit:
             requested = times[self._next]
@@ -173,7 +174,7 @@ class _FrameRequests(_RunListener):
 
 
 class _Progress(_RunListener):
-    """Show a progress bar for each play.
+    """Show a progress bar for each play, except for frozen waits.
 
     The bar counts the play's frames, as the run loop steps through them; a play
     whose frames are not observed jumps to its last frame in one step.
@@ -184,6 +185,9 @@ class _Progress(_RunListener):
         self._bar: tqdm[float] | None = None
 
     def play_started(self, play: _Play) -> None:
+        if play.frozen:
+            # A frozen wait has a single frame; a bar would stop at 1/N.
+            return
         description = f"Animation {play.index}: {play.animation}"
         # A play with a stop condition can end any time: show its frames without a total.
         total = (
@@ -203,7 +207,9 @@ class _Progress(_RunListener):
     def frame(self, frame: _Frame) -> None:
         if self._bar is not None:
             # The frames of the play up to and including this one.
-            self._bar.update(frame.index + 1 - frame.play.first_frame - self._bar.n)
+            self._bar.update(
+                frame.index + frame.repeat - frame.play.first_frame - self._bar.n
+            )
 
     def play_finished(self, play: _Play) -> None:
         if self._bar is not None:

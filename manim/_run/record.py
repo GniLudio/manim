@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
+from ..animation.animation import Wait
 from ..timeline import Timeline
 from .loop import _Caption, _RunListener, _Section
 
@@ -166,11 +167,11 @@ class _RunRecord(_RunListener):
         )
         self._play_start = self._last_time
         self._active = {
-            "kind": "play",
+            "kind": "wait" if isinstance(play.animation, Wait) else "play",
             "start": self._observe(),
             "end": None,
             "run_time": float(play.run_time),
-            "frozen": False,
+            "frozen": play.frozen,
             # A list, as in timelines of plays with several animations.
             "animations": [{"type": name, "run_time": float(play.run_time)}],
             "skipped": not play.in_output,
@@ -233,7 +234,7 @@ class _RunRecord(_RunListener):
         if self._failed:
             raise RuntimeError("Timeline capture failed earlier during this run.")
         if self._end is None or self._active is not None:
-            raise RuntimeError("Timeline capture ended during a play call.")
+            raise RuntimeError("Timeline capture ended during a play or wait call.")
         scene = self._manager.scene
         return Timeline._from_run(
             mode=self.mode,

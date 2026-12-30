@@ -67,8 +67,8 @@ class Animation:
 class Wait(Animation):
     """Hold the scene without animating anything.
 
-    How long is up to the play: pass ``run_time`` to :meth:`.Scene.play`. Updaters keep
-    running in the meantime.
+    How long is up to the play: pass ``run_time`` to :meth:`.Scene.play`, or use
+    :meth:`.Scene.wait`.
 
     Parameters
     ----------
@@ -76,8 +76,16 @@ class Wait(Animation):
         A function without arguments, called after every frame. The wait ends as soon
         as it returns a true value, or when the ``run_time`` of the play is over. The
         play is then never reused from the cache.
-    name
-        The name of the animation, see :class:`.Animation`.
+    frozen_frame
+        If True, a play of only this wait draws a single frame, shows it for the whole
+        ``run_time`` and runs no updaters. If False, it steps through every frame. If
+        None (the default), the frame is frozen if nothing in the scene depends on time,
+        see :meth:`.Scene.is_current_animation_frozen_frame`.
+
+    Raises
+    ------
+    ValueError
+        If a ``stop_condition`` is passed together with ``frozen_frame=True``.
 
     Examples
     --------
@@ -108,6 +116,11 @@ class Wait(Animation):
         self,
         *,
         stop_condition: Callable[[], bool] | None = None,
+        frozen_frame: bool | None = None,
     ) -> None:
+        if stop_condition is not None and frozen_frame:
+            raise ValueError("A frozen Wait cannot have a stop condition.")
+
         super().__init__()
         self.stop_condition = stop_condition
+        self.frozen_frame = frozen_frame

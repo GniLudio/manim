@@ -1,4 +1,4 @@
-"""Run play calls frame by frame and report each step to listeners."""
+"""Run play and wait calls frame by frame and report each step to listeners."""
 
 from __future__ import annotations
 
@@ -31,15 +31,17 @@ __all__: list[str] = []
 
 @dataclass(frozen=True, slots=True)
 class _Play:
-    """A play call, as its frames start."""
+    """A play or wait call, as its frames start."""
 
     index: int
-    """0 for the first play call of the scene, 1 for the next, and so on."""
+    """0 for the first play or wait call of the scene, 1 for the next, and so on."""
     first_frame: int
     """The index of the play's first frame in the scene's frame sequence."""
     run_time: float
     """The requested run time in seconds."""
     animation: Animation
+    frozen: bool
+    """Whether the play is a frozen wait: one frame shown for its whole duration."""
     in_output: bool
     """Whether the play is part of the rendered output."""
     cache_key: str | None = None
@@ -83,13 +85,17 @@ class _Frame:
     All listeners of a frame share one drawing.
     """
 
-    __slots__ = ("_drawn", "_loop", "index", "offset", "play")
+    __slots__ = ("_drawn", "_loop", "index", "offset", "play", "repeat")
 
-    def __init__(self, loop: _RunLoop, play: _Play, index: int, offset: float) -> None:
+    def __init__(
+        self, loop: _RunLoop, play: _Play, index: int, repeat: int, offset: float
+    ) -> None:
         self._loop = loop
         self.play = play
         self.index = index
         """The index of the frame in the scene's frame sequence."""
+        self.repeat = repeat
+        """How many frames show this image: more than 1 only for a frozen wait."""
         self.offset = offset
         """The time of the frame in seconds, measured from the start of the play."""
         self._drawn: Frame | None = None
@@ -183,7 +189,7 @@ class _SceneImageDrawer(_Drawer):
 
 
 class _RunLoop:
-    """Run play calls frame by frame.
+    """Run play and wait calls frame by frame.
 
     Every play steps through all of its frames, also when it is left out of the
     output or reused from the cache: the scene always reaches the same state as
@@ -225,8 +231,8 @@ class _RunLoop:
     ) -> None:
         if self._playing:
             raise RuntimeError(
-                "play() cannot be called during another play call, for example "
-                "from an updater."
+                "play() and wait() cannot be called during another play or wait "
+                "call, for example from an updater."
             )
         self._playing = True
         try:
@@ -252,6 +258,7 @@ class _RunLoop:
             first_frame=state.frame,
             run_time=scene.duration,
             animation=animation,
+            frozen=scene.is_current_animation_frozen_frame(),
             in_output=in_output,
         )
         if self.cache is not None:
@@ -286,26 +293,31 @@ class _RunLoop:
         count = frame_count(play.run_time, rate)
         play.animation.begin()
         play.animation.interpolate(scene._rate_func(0))
-        if count and self._unobserved(play, scene):
+        if play.frozen:
+            self._frame(play, state.frame, count, 0.0)
+            state.frame += count
+            count = 0
+        elif count and self._unobserved(play, scene):
             # Only the end state matters: go to the last frame in one step, at
             # the same scene time as when stepping through every frame.
             state.frame += count - 1
             offset = (count - 1) / rate
             scene.update_to_time(offset)
-            self._frame(play, state.frame, offset)
+            self._frame(play, state.frame, 1, offset)
             state.frame += 1
             count = 0
         for index in range(count):
             offset = index / rate
             scene.update_to_time(offset)
-            self._frame(play, state.frame, offset)
+            self._frame(play, state.frame, 1, offset)
             # Stop conditions and finish() see the end of the frame.
             state.frame += 1
             if play.stop_condition is not None and play.stop_condition():
                 break
         play.animation.interpolate(scene._rate_func(1))
         play.animation.finish()
-        scene.update_mobjects(0)
+        if not play.frozen:
+            scene.update_mobjects(0)
 
     def _unobserved(self, play: _Play, scene: Scene) -> bool:
         """Whether nothing can see the frames between a play's start and end.
@@ -324,8 +336,8 @@ class _RunLoop:
             for mobject in root.get_family()
         )
 
-    def _frame(self, play: _Play, index: int, offset: float) -> None:
-        frame = _Frame(self, play, index, offset)
+    def _frame(self, play: _Play, index: int, repeat: int, offset: float) -> None:
+        frame = _Frame(self, play, index, repeat, offset)
         for listener in self.listeners:
             listener.frame(frame)
 

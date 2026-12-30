@@ -52,7 +52,7 @@ from .._config.output_plan import (
 )
 from .._config.render_session import resolve_render_session
 from .._run.frames import frame_count
-from ..animation.animation import Animation
+from ..animation.animation import Animation, Wait
 from ..animation.composition import AnimationGroup
 from ..camera import Camera, ThreeDCamera
 from ..constants import *
@@ -918,7 +918,7 @@ class Scene:
         ValueError
             If no animation is passed.
         RuntimeError
-            If called while another play call is running, for example
+            If called while another play or wait call is running, for example
             from an updater. Earlier versions overwrote the running play's
             animation instead.
 
@@ -976,6 +976,95 @@ class Scene:
             subcaption=subcaption,
             subcaption_duration=subcaption_duration,
             subcaption_offset=subcaption_offset,
+        )
+
+    def wait(
+        self,
+        duration: float = DEFAULT_WAIT_TIME,
+        stop_condition: Callable[[], bool] | None = None,
+        frozen_frame: bool | None = None,
+    ) -> None:
+        """Hold the scene without animating anything, by playing a :class:`.Wait`.
+
+        Parameters
+        ----------
+        duration
+            How long to wait, in seconds.
+        stop_condition
+            A function without arguments, called after every frame. ``self.time`` then
+            includes that frame. The wait ends as soon as it returns a true value, or
+            when the ``duration`` is over.
+        frozen_frame
+            If True, updaters do not run, and a single frame is drawn and shown for the
+            whole ``duration``. If False, updaters run and every frame is drawn. If None
+            (the default), the frame is frozen if nothing in the scene depends on time,
+            see :meth:`is_current_animation_frozen_frame`.
+
+        See also
+        --------
+        :class:`.Wait`, :meth:`pause`, :meth:`wait_until`
+        """
+        duration = self.validate_run_time(duration, self.wait, "duration")
+        self.play(
+            Wait(stop_condition=stop_condition, frozen_frame=frozen_frame),
+            run_time=duration,
+        )
+
+    def pause(self, duration: float = DEFAULT_WAIT_TIME) -> None:
+        """Show a frozen frame: :meth:`wait` with ``frozen_frame=True``.
+
+        Parameters
+        ----------
+        duration
+            How long to pause, in seconds.
+
+        See also
+        --------
+        :meth:`wait`, :class:`.Wait`
+        """
+        duration = self.validate_run_time(duration, self.pause, "duration")
+        self.wait(duration, frozen_frame=True)
+
+    def wait_until(
+        self, stop_condition: Callable[[], bool], max_time: float = 60
+    ) -> None:
+        """Wait until a condition is satisfied, up to a maximum duration.
+
+        Parameters
+        ----------
+        stop_condition
+            A function without arguments, called after every frame. The wait ends as soon
+            as it returns a true value.
+        max_time
+            The maximum wait time in seconds.
+
+        See also
+        --------
+        :meth:`wait`, :class:`.Wait`
+        """
+        max_time = self.validate_run_time(max_time, self.wait_until, "max_time")
+        self.wait(max_time, stop_condition=stop_condition)
+
+    def is_current_animation_frozen_frame(self) -> bool:
+        """Whether the current play is a :class:`.Wait` that shows a single frame.
+
+        Unless its ``frozen_frame`` argument decides, a wait is frozen if it has no stop
+        condition, :attr:`always_update_mobjects` is not set, and neither the scene nor
+        any of its mobjects has time-based updaters.
+        """
+        animation = self.animation
+        if not isinstance(animation, Wait):
+            return False
+        if animation.frozen_frame is not None:
+            return animation.frozen_frame
+        return not (
+            animation.stop_condition is not None
+            or self.always_update_mobjects
+            or self.updaters
+            or any(
+                mobject.has_time_based_updater()
+                for mobject in self.get_mobject_family_members()
+            )
         )
 
     def compile_animation_data(
@@ -1077,7 +1166,7 @@ class Scene:
 
         currentframe: FrameType = inspect.currentframe()  # type: ignore[assignment]
         local_namespace = currentframe.f_back.f_locals  # type: ignore[union-attr]
-        for method in ("play", "add", "remove"):
+        for method in ("play", "wait", "add", "remove"):
             embedded_method = get_embedded_method(method)
             # Allow for calling scene methods without prepending 'self.'.
             local_namespace[method] = embedded_method
@@ -1231,6 +1320,7 @@ class Scene:
         # local_ns["touch"] = self.interact
         for method in (
             "play",
+            "wait",
             "add",
             "remove",
             "interact",

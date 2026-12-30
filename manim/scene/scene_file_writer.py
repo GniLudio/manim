@@ -708,7 +708,7 @@ class SceneFileWriter:
         Parameters
         ----------
         hash_invocation
-            The hash corresponding to an invocation to `scene.play`.
+            The hash corresponding to an invocation to either `scene.play` or `scene.wait`.
 
         Returns
         -------
@@ -1082,7 +1082,7 @@ class SceneFileWriter:
             elif end is not None and start < scene_end < end and movie_ends_scene:
                 logger.warning(
                     "%(label)s runs %(cut).2f s past the end of the scene; that part "
-                    "is cut. Play an animation at the end of the scene to keep all of it.",
+                    "is cut. Add a wait() at the end of the scene to keep all of it.",
                     {"label": label, "cut": end - scene_end},
                 )
 

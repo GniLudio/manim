@@ -33,8 +33,11 @@ with the methods that used them: ``interpolate_mobject``, ``interpolate_submobje
             self.mobject.move_to(self.start + alpha * RIGHT)
 
 A :class:`.Wait` lasts as long as the ``run_time`` of its play: write
-``self.play(Wait(), run_time=2)`` instead of ``self.play(Wait(2))``. Its
-``stop_condition`` argument is keyword-only, and ``frozen_frame`` is removed.
+``self.play(Wait(), run_time=2)`` instead of ``self.play(Wait(2))``, or keep using
+:meth:`.Scene.wait`, :meth:`.Scene.pause` and :meth:`.Scene.wait_until`. Its
+``stop_condition`` and ``frozen_frame`` arguments are keyword-only. ``Wait.is_static_wait``
+and ``Scene.should_update_mobjects`` are removed; use
+:meth:`.Scene.is_current_animation_frozen_frame`.
 
 The animations of an :class:`.AnimationGroup` have no run times of their own: all take
 equally long, or as long relative to each other as its ``durations`` argument says. Pass
@@ -87,9 +90,6 @@ What was built on them is removed as well:
 - animation overrides: ``override_animation``, ``Mobject.add_animation_override``,
   ``Mobject.animation_override_for`` and the ``use_override`` argument of
   :class:`.Animation`; subclass the animation instead,
-- ``Scene.wait``, ``Scene.pause`` and ``Scene.wait_until``; to hold the scene, call
-  ``scene.play(Wait(), run_time=...)``, with a ``stop_condition`` instead of
-  ``wait_until``,
 - the updater helpers (``always_redraw``, ``always_shift``, ``always_rotate``,
   ``turn_animation_into_updater``, ...), ``TracedPath`` and ``AnimatedBoundary``; use
   :meth:`.Mobject.add_updater`,
@@ -452,7 +452,7 @@ Renderers only draw (see :class:`.Renderer`). These methods are gone:
      - Nothing: :meth:`.Manager.render` finishes the movie and saves the last
        frame.
    * - ``renderer.freeze_current_frame(duration)``, ``renderer.add_frame(...)``
-     - ``scene.play(Wait(), run_time=duration)``
+     - :meth:`.Scene.pause` (a frozen :meth:`.Scene.wait`)
    * - ``renderer.update_skipping_status()``
      - Nothing: each play checks whether it is part of the output.
    * - ``renderer.show_frame(scene)``
