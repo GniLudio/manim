@@ -18,9 +18,11 @@ import sys as _sys
 import numpy as np
 
 from .animation.animation import *
+from .animation.animation_like import *
 from .animation.composition import *
 from .animation.creation import *
 from .animation.rate_functions import *
+from .animation.scene import *
 from .animation.transform import *
 from .appearance import *
 from .camera import *
