@@ -38,8 +38,9 @@ from watchdog.events import DirModifiedEvent, FileModifiedEvent, FileSystemEvent
 from watchdog.observers import Observer
 
 from manim._version import __version__
+from manim.animation.animation_like import AnimationLike, as_animation
 from manim.data_structures import MethodWithArgs
-from manim.mobject.mobject import AnimationBuilder, Mobject
+from manim.mobject.mobject import Mobject
 
 from .._config import config, logger
 from .._config.output_plan import (
@@ -870,7 +871,7 @@ class Scene:
 
     def play(
         self,
-        *animations: Animation | AnimationBuilder[Any] | Mobject[Any],
+        *animations: AnimationLike,
         lag_ratio: float = 0,
         run_time: float = 1.0,
         rate_func: RateFunction = smooth,
@@ -942,19 +943,10 @@ class Scene:
         """
         if not animations:
             raise ValueError("Scene.play() needs at least one animation.")
-        built: list[Animation] = []
-        for animation in animations:
-            if isinstance(animation, Animation):
-                built.append(animation)
-            elif isinstance(animation, AnimationBuilder):
-                built.append(animation.build())
-            else:
-                msg = f"Animation must be an animation or an animation builder, not a {type(animation)}."
-                raise TypeError(msg)
-        # A single animation is played as it is: a Wait keeps its stop condition.
-        played = (
-            built[0] if len(built) == 1 else AnimationGroup(*built, lag_ratio=lag_ratio)
-        )
+        elif len(animations) == 1:
+            animation = as_animation(animations[0])
+        else:
+            animation = AnimationGroup(*animations)
 
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.
@@ -978,7 +970,7 @@ class Scene:
             return
 
         self._get_manager().play(
-            played,
+            animation,
             run_time=run_time,
             rate_func=rate_func,
             subcaption=subcaption,
