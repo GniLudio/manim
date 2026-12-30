@@ -9,6 +9,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
+    # Allow 'Any' so type checkers don't warn about the .aniamte syntax
     AnimationLike: TypeAlias = Animation | AnimationBuilder[Any] | Any
 else:
     AnimationLike: TypeAlias = Animation | AnimationBuilder[Any]
