@@ -27,9 +27,14 @@ class ShowPartial(AnimationGroup):
 
     def begin(self) -> None:
         pieces = self.mobject.family_members_with_points()
-        self.animations = tuple(ShowPartialPiece(sub) for sub in pieces)
-        # Only here is it known how many pieces there are.
-        self.durations = self.piece_durations or [1.0] * len(pieces)
+        if pieces:
+            self.animations = tuple(ShowPartialPiece(sub) for sub in pieces)
+            # Only here is it known how many pieces there are.
+            self.durations = self.piece_durations or [1.0] * len(pieces)
+        else:
+            # Nothing to draw: play a placeholder that changes nothing.
+            self.animations = (Animation(),)
+            self.durations = [1.0]
         return super().begin()
 
 

@@ -6,7 +6,6 @@ from collections.abc import Callable
 from copy import deepcopy
 from typing import ClassVar
 
-from manim._config import logger
 from manim.utils.defaults import settable_defaults
 
 __all__ = [
@@ -21,21 +20,6 @@ class Animation:
 
     # Added by the settable_defaults decorator.
     set_default: ClassVar[Callable[..., None]]
-
-    def __init__(
-        self,
-        *,
-        name: str | None = None,
-    ) -> None:
-        self.name = self.__class__.__name__ if name is None else name
-
-        if hasattr(self, "CONFIG"):
-            logger.error(
-                (
-                    "CONFIG has been removed from ManimCommunity.",
-                    "Please use keyword arguments instead.",
-                ),
-            )
 
     def begin(self) -> None:
         """Begin the animation.
@@ -77,7 +61,7 @@ class Animation:
         return deepcopy(self)
 
     def __repr__(self) -> str:
-        return self.name
+        return self.__class__.__name__
 
 
 class Wait(Animation):

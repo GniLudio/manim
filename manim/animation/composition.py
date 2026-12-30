@@ -98,12 +98,45 @@ class AnimationGroup(Animation):
         self.apply_all_at_start = apply_all_at_start
 
     def begin(self) -> None:
+        if not self.animations:
+            msg = "Needs at least one animation"
+            raise ValueError(msg)
         self._animations = [as_animation(animation) for animation in self.animations]
         self._timings = self._get_timings()
         self._last_alpha: float | None = None
-
         self._begun: set[Animation] = set()
         self._last_active: set[Animation] = set()
+
+    def interpolate(self, alpha: float) -> None:
+        all_at_start = self.apply_all_at_start and self._last_alpha is None
+        timed_animations = list(zip(self._animations, self._timings, strict=True))
+
+        for animation, (start, end) in timed_animations:
+            active = start <= alpha <= end
+            was_active = animation in self._last_active
+            skipped = self._last_alpha is not None and (
+                (self._last_alpha < start and end < alpha)
+                or (alpha < start and end < self._last_alpha)
+            )
+            if not (all_at_start or active or was_active or skipped):
+                continue
+
+            if animation not in self._begun:
+                animation.begin()
+                self._begun.add(animation)
+            animation.interpolate(_sub_alpha(alpha, start, end))
+            if active:
+                self._last_active.add(animation)
+            else:
+                self._last_active.discard(animation)
+
+        self._last_alpha = alpha
+
+    def finish(self) -> None:
+        for animation in self._animations:
+            assert animation in self._begun
+            animation.finish()
+        del self._timings, self._last_alpha
 
     def _get_timings(self) -> list[tuple[float, float]]:
         raw_timings: list[tuple[float, float]] = []
@@ -117,50 +150,6 @@ class AnimationGroup(Animation):
             return raw_timings
 
         return [(start / total, end / total) for start, end in raw_timings]
-
-    def interpolate(self, alpha: float) -> None:
-        all_at_start = self.apply_all_at_start and self._last_alpha is None
-        for animation, (start, end) in zip(
-            self._animations, self._timings, strict=True
-        ):
-            active = start <= alpha <= end
-            was_active = animation in self._last_active
-            skipped = self._last_alpha is not None and (
-                (self._last_alpha < start and alpha > end)
-                or (alpha < start and self._last_alpha > end)
-            )
-
-            sub_alpha = _sub_alpha(alpha, start, end)
-
-            if all_at_start:
-                animation.begin()
-                self._begun.add(animation)
-                animation.interpolate(sub_alpha)
-                self._last_active.add(animation)
-            elif active:
-                if animation not in self._begun:
-                    animation.begin()
-                    self._begun.add(animation)
-                animation.interpolate(sub_alpha)
-                self._last_active.add(animation)
-            elif was_active:
-                animation.interpolate(sub_alpha)
-                self._last_active.remove(animation)
-            elif skipped:
-                if animation not in self._begun:
-                    animation.begin()
-                    self._begun.add(animation)
-                animation.interpolate(sub_alpha)
-                self._last_active.remove(animation)
-
-        self._last_alpha = alpha
-
-    def finish(self) -> None:
-        for animation in self._animations:
-            # TODO: Remove assert, just for testing purposes
-            assert animation in self._begun
-            animation.finish()
-        del self._timings, self._last_alpha
 
 
 class Succession(AnimationGroup):

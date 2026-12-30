@@ -23,6 +23,7 @@ class ApplyFunctionOnce(Animation):
         if self._applied:
             return
         self.function()
+        self._applied = True
 
     def finish(self) -> None:
         del self._applied
@@ -49,6 +50,7 @@ class ApplyAlphaFunctionOnce(Animation):
         if self._applied:
             return
         self.function(alpha)
+        self._applied = True
 
     def finish(self) -> None:
         del self._applied
