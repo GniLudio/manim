@@ -101,7 +101,7 @@ class AnimationGroup(Animation):
         super().__init__()
         self.animations = animations
         self.lag_ratio = lag_ratio
-        self.durations = durations or [1.0] * len(animations)
+        self.durations = durations
         self.apply_all_at_start = apply_all_at_start
 
     def begin(self) -> None:
@@ -148,7 +148,7 @@ class AnimationGroup(Animation):
     def _get_timings(self) -> list[tuple[float, float]]:
         raw_timings: list[tuple[float, float]] = []
         start = 0.0
-        for duration in self.durations:
+        for duration in self.durations or [1.0] * len(self.animations):
             raw_timings.append((start, start + duration))
             start += duration * self.lag_ratio
 
