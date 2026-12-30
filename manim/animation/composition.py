@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-__all__ = ["AnimationGroup"]
+from manim.animation.animation_like import AnimationLike, as_animation
 
-from collections.abc import Iterable
-from typing import Any
-
-from ..mobject.mobject import AnimationBuilder, Mobject
 from .animation import Animation
+
+__all__ = [
+    "AnimationGroup",
+    "Succession",
+]
 
 
 class AnimationGroup(Animation):
@@ -78,7 +79,7 @@ class AnimationGroup(Animation):
 
     def __init__(
         self,
-        *animations: Animation | AnimationBuilder[Any] | Mobject[Any],
+        *animations: AnimationLike,
         lag_ratio: float = 0,
         apply_all_at_start: bool = False,
     ) -> None:
@@ -88,7 +89,7 @@ class AnimationGroup(Animation):
         self.apply_all_at_start = apply_all_at_start
 
     def begin(self) -> None:
-        self._animations = _prepare_animations(self.animations)
+        self._animations = [as_animation(animation) for animation in self.animations]
 
         total = (len(self._animations) - 1) * self.lag_ratio + 1
         self._timings = [
@@ -148,28 +149,10 @@ class AnimationGroup(Animation):
 class Succession(AnimationGroup):
     def __init__(
         self,
-        *animations: Animation | AnimationBuilder | Mobject,
+        *animations: AnimationLike,
         lag_ratio: float = 1.0,
     ) -> None:
         super().__init__(*animations, lag_ratio=lag_ratio)
-
-
-def _prepare_animations(
-    animations: Iterable[Animation | AnimationBuilder | Mobject],
-) -> list[Animation]:
-    """Build the animation builders, and reject everything but animations."""
-    prepared: list[Animation] = []
-    for animation in animations:
-        if isinstance(animation, Animation):
-            prepared.append(animation)
-        elif isinstance(animation, AnimationBuilder):
-            prepared.append(animation.build())
-        else:
-            raise TypeError(
-                "AnimationGroup needs animations or animation builders, "
-                f"not a {type(animation).__name__}."
-            )
-    return prepared
 
 
 def _sub_alpha(alpha: float, start: float, end: float) -> float:

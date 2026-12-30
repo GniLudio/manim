@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from .._config import logger
-from ..utils.defaults import settable_defaults
-
-__all__ = ["Animation", "Wait"]
-
-
 from collections.abc import Callable
 from copy import deepcopy
 from typing import ClassVar
+
+from manim._config import logger
+from manim.utils.defaults import settable_defaults
+
+__all__ = [
+    "Animation",
+    "Wait",
+]
 
 
 @settable_defaults

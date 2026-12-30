@@ -6,6 +6,8 @@ from manim.mobject.mobject import Mobject
 
 __all__ = [
     "Create",
+    "ShowPartial",
+    "ShowPartialPiece",
 ]
 
 
@@ -29,7 +31,7 @@ class ShowPartial(AnimationGroup):
 class Create(ShowPartial):
     def __init__(
         self,
-        mobject: Mobject[Mobject],
+        mobject: Mobject,
         *,
         lag_ratio: float = 1.0,
         apply_all_at_start: bool = True,
