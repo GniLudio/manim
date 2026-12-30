@@ -3,6 +3,7 @@ from typing import Protocol, Self, runtime_checkable
 
 from manim.animation.animation import Animation
 from manim.animation.composition import AnimationGroup
+from manim.animation.rate_functions import Reverse
 from manim.mobject.mobject import Mobject
 
 __all__ = [
@@ -53,6 +54,24 @@ class Create(ShowPartial):
             durations=durations,
             apply_all_at_start=apply_all_at_start,
         )
+
+
+class Uncreate(Reverse):
+    def __init__(
+        self,
+        mobject: Mobject[Mobject],
+        *,
+        lag_ratio: float = 1,
+        durations: Sequence[float] | None = None,
+        apply_all_at_start: bool = True,
+    ) -> None:
+        animation = Create(
+            mobject,
+            lag_ratio=lag_ratio,
+            durations=durations,
+            apply_all_at_start=apply_all_at_start,
+        )
+        super().__init__(animation)
 
 
 class ShowPartialPiece(Animation):
