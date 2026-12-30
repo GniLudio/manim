@@ -118,8 +118,7 @@ class ApplyRateFunction(AnimationGroup):
     def interpolate(self, alpha: float) -> None:
         # Not through the group, which would cut off what is below 0 or above 1.
         alpha = self.rate_function(alpha)
-        for animation in self.animations:
-            animation.interpolate(alpha)
+        return super().interpolate(alpha)
 
 
 # Parameters are bound with lambdas, not with functools.partial: the cache key of a play

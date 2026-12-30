@@ -34,6 +34,7 @@ from .scene.scene_file_writer import SceneFileWriter
 from .scene.section import DefaultSectionType
 from .utils.exceptions import EndSceneEarlyException, RerunSceneException
 from .utils.file_ops import open_media_file
+from .utils.rate_functions import RateFunction
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -808,10 +809,11 @@ class Manager(Generic[SceneT]):
         self,
         animation: Animation,
         *,
+        run_time: float,
+        rate_func: RateFunction,
         subcaption: str | None = None,
         subcaption_duration: float | None = None,
         subcaption_offset: float = 0,
-        **kwargs: Any,
     ) -> None:
         """Play an animation and add an optional subcaption.
 
@@ -822,6 +824,10 @@ class Manager(Generic[SceneT]):
         ----------
         animation
             The animation passed by :meth:`~manim.scene.scene.Scene.play`.
+        run_time
+            How long the play takes, in seconds.
+        rate_func
+            The progress of the animation as a function of the relative time.
         subcaption
             Content to add to the external subcaption file for this play call.
         subcaption_duration
@@ -829,9 +835,6 @@ class Manager(Generic[SceneT]):
             is used.
         subcaption_offset
             Offset in seconds from the beginning of the play call.
-        kwargs
-            The ``run_time`` and ``rate_func`` of the play (see
-            :meth:`.Scene.play`), and attributes to set on the animation.
         """
         self._validate_execution()
         # Outside render() and ``with manager:`` blocks, which close the log
@@ -840,7 +843,12 @@ class Manager(Generic[SceneT]):
         self._open_log_handler()
         try:
             self._captioned_play(
-                animation, subcaption, subcaption_duration, subcaption_offset, kwargs
+                animation,
+                run_time=run_time,
+                rate_func=rate_func,
+                subcaption=subcaption,
+                subcaption_duration=subcaption_duration,
+                subcaption_offset=subcaption_offset,
             )
         finally:
             if closes_log:
@@ -849,26 +857,29 @@ class Manager(Generic[SceneT]):
     def _captioned_play(
         self,
         animation: Animation,
+        *,
+        run_time: float,
+        rate_func: RateFunction,
         subcaption: str | None,
         subcaption_duration: float | None,
         subcaption_offset: float,
-        kwargs: dict[str, Any],
     ) -> None:
         start_time = self.time
         rollback = self._play_rollback()
         try:
-            self._play(animation, **kwargs)
-            run_time = self.time - start_time
+            self._play(animation, run_time=run_time, rate_func=rate_func)
+            # A stop condition may end the play before its run time is over.
+            elapsed = self.time - start_time
 
             if subcaption:
                 if subcaption_duration is None:
-                    subcaption_duration = run_time
+                    subcaption_duration = elapsed
                 # Place the caption relative to the start of this play, through
                 # Scene's public API so its customization hook is preserved.
                 self.scene.add_subcaption(
                     content=subcaption,
                     duration=subcaption_duration,
-                    offset=-run_time + subcaption_offset,
+                    offset=-elapsed + subcaption_offset,
                 )
         except (EndSceneEarlyException, RerunSceneException):
             # Leave early scene endings and rerun requests for the caller to handle.
@@ -969,9 +980,15 @@ class Manager(Generic[SceneT]):
         loop = self._loop
         loop.listeners = (*loop.listeners, listener)
 
-    def _play(self, animation: Animation, **kwargs: Any) -> None:
+    def _play(
+        self,
+        animation: Animation,
+        *,
+        run_time: float,
+        rate_func: RateFunction,
+    ) -> None:
         """Play animations through the run loop; :meth:`play` checks and rolls back."""
-        self._loop.play(animation, **kwargs)
+        self._loop.play(animation, run_time=run_time, rate_func=rate_func)
 
     @cached_property
     def _wants_frame_pixels(self) -> bool:

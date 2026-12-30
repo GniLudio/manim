@@ -64,9 +64,11 @@ is removed as well; pass a reversed function instead, such as
 
 :meth:`.Scene.play` puts several animations into one :class:`.AnimationGroup`, so they
 share the ``run_time`` and ``rate_func`` of the play. It no longer takes lists of
-animations: unpack them, as in ``self.play(*animations)``. :meth:`.Manager.play` takes
-exactly one animation. ``Scene.animations`` is now ``Scene.animation``, ``Scene.begin_animations`` is
-``Scene.begin_animation``, and ``Scene.compile_animations`` is removed.
+animations: unpack them, as in ``self.play(*animations)``. Its ``lag_ratio`` argument is
+passed to that group; other keywords are no longer set on the animations but raise a
+:class:`TypeError`. :meth:`.Manager.play` takes
+exactly one animation. ``Scene.animations`` is now ``Scene.animation``, and
+``Scene.begin_animations`` and ``Scene.compile_animations`` are removed.
 
 ``run_time`` and ``rate_func`` belong to :meth:`.Scene.play`: write
 ``self.play(animation, run_time=2)`` instead of passing them to the animation. The attributes and the methods ``Animation.set_run_time``, ``get_run_time``,

@@ -80,43 +80,78 @@ class AnimationGroup(Animation):
         self,
         *animations: Animation | AnimationBuilder[Any] | Mobject[Any],
         lag_ratio: float = 0,
+        apply_all_at_start: bool = False,
     ) -> None:
         super().__init__()
-        self.animations = _prepare_animations(animations)
+        self.animations = animations
         self.lag_ratio = lag_ratio
+        self.apply_all_at_start = apply_all_at_start
 
     def begin(self) -> None:
-        total = (len(self.animations) - 1) * self.lag_ratio + 1
+        self._animations = _prepare_animations(self.animations)
+
+        total = (len(self._animations) - 1) * self.lag_ratio + 1
         self._timings = [
             (index * self.lag_ratio / total, (index * self.lag_ratio + 1) / total)
-            for index in range(len(self.animations))
+            for index in range(len(self._animations))
         ]
         self._last_alpha: float | None = None
+
+        self._begun: set[Animation] = set()
         self._last_active: set[Animation] = set()
 
-        for animation in self.animations:
-            animation.begin()
-
     def interpolate(self, alpha: float) -> None:
-        animations = list(zip(self.animations, self._timings, strict=True))
-        if self._last_alpha is None:
-            for animation, (start, end) in reversed(animations):
-                animation.interpolate(_sub_alpha(alpha, start, end))
-        else:
-            for animation, (start, end) in animations:
-                if start <= alpha <= end:
-                    animation.interpolate(_sub_alpha(alpha, start, end))
-                    self._last_active.add(animation)
-                elif animation in self._last_active:
-                    animation.interpolate(_sub_alpha(alpha, start, end))
-                    self._last_active.remove(animation)
+        for animation, (start, end) in zip(
+            self._animations, self._timings, strict=True
+        ):
+            at_start = self.apply_all_at_start and self._last_alpha is None
+            active = start <= alpha <= end
+            skipped = self._last_alpha is not None and (
+                (self._last_alpha < start and alpha > end)
+                or (alpha < start and self._last_alpha > end)
+            )
+            was_active = animation in self._last_active
+
+            sub_alpha = _sub_alpha(alpha, start, end)
+
+            if at_start:
+                animation.begin()
+                self._begun.add(animation)
+                animation.interpolate(sub_alpha)
+                self._last_active.add(animation)
+            elif active:
+                if animation not in self._begun:
+                    animation.begin()
+                    self._begun.add(animation)
+                animation.interpolate(sub_alpha)
+                self._last_active.add(animation)
+            elif skipped:
+                if animation not in self._begun:
+                    animation.begin()
+                    self._begun.add(animation)
+                animation.interpolate(sub_alpha)
+                self._last_active.remove(animation)
+            elif was_active:
+                animation.interpolate(sub_alpha)
+                self._last_active.remove(animation)
 
         self._last_alpha = alpha
 
     def finish(self) -> None:
-        for animation in self.animations:
+        for animation in self._animations:
+            # TODO: Remove assert, just for testing purposes
+            assert animation in self._begun
             animation.finish()
         del self._timings, self._last_alpha
+
+
+class Succession(AnimationGroup):
+    def __init__(
+        self,
+        *animations: Animation | AnimationBuilder | Mobject,
+        lag_ratio: float = 1.0,
+    ) -> None:
+        super().__init__(*animations, lag_ratio=lag_ratio)
 
 
 def _prepare_animations(

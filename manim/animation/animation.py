@@ -15,22 +15,7 @@ from typing import ClassVar
 
 @settable_defaults
 class Animation:
-    """An animation.
-
-    An animation changes something in the scene while it is played. This class is a
-    placeholder that changes nothing: playing it holds the scene. Subclasses override
-    :meth:`interpolate`, and keep the mobjects they change themselves.
-
-    How long an animation takes and at what pace is up to the play: pass ``run_time``
-    and ``rate_func`` to :meth:`.Scene.play`.
-
-    Parameters
-    ----------
-    name
-        The name of the animation. This gets displayed while rendering the animation.
-        Defaults to the name of the class.
-
-    """
+    """An animation."""
 
     # Added by the settable_defaults decorator.
     set_default: ClassVar[Callable[..., None]]
@@ -50,24 +35,32 @@ class Animation:
                 ),
             )
 
-    def __repr__(self) -> str:
-        return self.name
-
     def begin(self) -> None:
         """Begin the animation.
 
-        This method is called right as an animation is being played. As much
-        initialization as possible, especially any mobject copying, should live in this
-        method. The play then calls :meth:`interpolate` for the first time. Does nothing
-        by default.
+        Prepares the animation before being played and should have no effect, like
+        `interpolate(0)`, on its own.
         """
         pass
 
     def finish(self) -> None:
         """Finish the animation.
 
-        This method gets called when the animation is over, after the last call of
-        :meth:`interpolate`. Does nothing by default.
+        Cleans up the animation before being played and should have no effect, like
+        `interpolate(0)`, on its own.
+        """
+        pass
+
+    def interpolate(self, alpha: float) -> None:
+        """Set the animation progress.
+
+        This method gets called for every frame during an animation.
+
+        Parameters
+        ----------
+        alpha
+            The progress to set the animation to, 0 meaning the start, 1 meaning the
+            end. The ``rate_func`` of the play has already been applied to it.
         """
         pass
 
@@ -81,21 +74,8 @@ class Animation:
         """
         return deepcopy(self)
 
-    # Methods for interpolation, the mean of an Animation
-
-    def interpolate(self, alpha: float) -> None:
-        """Set the animation progress.
-
-        This method gets called for every frame during an animation. Does nothing by
-        default; subclasses override it.
-
-        Parameters
-        ----------
-        alpha
-            The progress to set the animation to, 0 meaning the start, 1 meaning the
-            end. The ``rate_func`` of the play has already been applied to it.
-        """
-        pass
+    def __repr__(self) -> str:
+        return self.name
 
 
 class Wait(Animation):

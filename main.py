@@ -9,7 +9,7 @@ class TestScene(Scene):
             AnimationGroup(
                 Create(mob),
                 Reverse(Create(mob)),
-                lag_ratio=1.5,
+                lag_ratio=1,
             ),
             run_time=10.0,
             rate_func=linear,

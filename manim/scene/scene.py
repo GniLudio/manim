@@ -65,7 +65,7 @@ from ..utils.deprecation import deprecated
 from ..utils.exceptions import RerunSceneException
 from ..utils.family import extract_mobject_family_members
 from ..utils.module_ops import scene_classes_from_file
-from ..utils.rate_functions import smooth
+from ..utils.rate_functions import RateFunction, smooth
 
 if TYPE_CHECKING:
     from typing import Self, TypeAlias
@@ -871,12 +871,12 @@ class Scene:
     def play(
         self,
         *animations: Animation | AnimationBuilder[Any] | Mobject[Any],
+        lag_ratio: float = 0,
         run_time: float = 1.0,
-        rate_func: Callable[[float], float] = smooth,
+        rate_func: RateFunction = smooth,
         subcaption: str | None = None,
         subcaption_duration: float | None = None,
         subcaption_offset: float = 0,
-        **kwargs: Any,
     ) -> None:
         r"""Plays one or more animations in this scene.
 
@@ -890,6 +890,9 @@ class Scene:
         animations
             The animations to play. The builders returned by ``mobject.animate()``
             are built right away.
+        lag_ratio
+            When the next animation starts, relative to the duration of the current
+            one (see :class:`.AnimationGroup`). Has no effect on a single animation.
         run_time
             How long the whole play takes, in seconds.
         rate_func
@@ -906,9 +909,6 @@ class Scene:
         subcaption_offset
             An offset (in seconds) for the start time of the
             added subcaption.
-        kwargs
-            All other keywords are set as attributes of the animation, or of the
-            :class:`.AnimationGroup` if there are several.
 
         Raises
         ------
@@ -952,7 +952,9 @@ class Scene:
                 msg = f"Animation must be an animation or an animation builder, not a {type(animation)}."
                 raise TypeError(msg)
         # A single animation is played as it is: a Wait keeps its stop condition.
-        played = built[0] if len(built) == 1 else AnimationGroup(*built)
+        played = (
+            built[0] if len(built) == 1 else AnimationGroup(*built, lag_ratio=lag_ratio)
+        )
 
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.
@@ -962,16 +964,17 @@ class Scene:
             and threading.current_thread() is not threading.main_thread()
         ):
             # TODO: are these actually being used?
-            kwargs.update(
-                {
-                    "run_time": run_time,
-                    "rate_func": rate_func,
-                    "subcaption": subcaption,
-                    "subcaption_duration": subcaption_duration,
-                    "subcaption_offset": subcaption_offset,
-                }
+            self.queue.put(
+                SceneInteractRerun(
+                    "play",
+                    lag_ratio=lag_ratio,
+                    run_time=run_time,
+                    rate_func=rate_func,
+                    subcaption=subcaption,
+                    subcaption_duration=subcaption_duration,
+                    subcaption_offset=subcaption_offset,
+                )
             )
-            self.queue.put(SceneInteractRerun("play", **kwargs))
             return
 
         self._get_manager().play(
@@ -981,7 +984,6 @@ class Scene:
             subcaption=subcaption,
             subcaption_duration=subcaption_duration,
             subcaption_offset=subcaption_offset,
-            **kwargs,
         )
 
     def compile_animation_data(
@@ -990,12 +992,10 @@ class Scene:
         *,
         run_time: float = 1.0,
         rate_func: Callable[[float], float] = smooth,
-        **play_kwargs: Any,
     ) -> Self:
         """Prepare an animation and its run time for a play call.
 
-        The manager starts the prepared animation afterward via
-        :meth:`begin_animation`.
+        The manager's run loop begins, steps and finishes the animation afterward.
 
         Parameters
         ----------
@@ -1005,8 +1005,6 @@ class Scene:
             How long the animation takes, in seconds.
         rate_func
             The progress of the animation as a function of the relative time.
-        play_kwargs
-            Attributes to set on the animation.
 
         Returns
         -------
@@ -1015,8 +1013,6 @@ class Scene:
         """
         if not isinstance(animation, Animation):
             raise TypeError(f"Unexpected argument {animation} passed to Scene.play().")
-        for name, value in play_kwargs.items():
-            setattr(animation, name, value)
         self.animation = animation
 
         self.last_t = 0
@@ -1024,12 +1020,6 @@ class Scene:
         self.duration = self.validate_run_time(run_time, self.play)
         self._rate_func = rate_func
         return self
-
-    def begin_animation(self) -> None:
-        """Start the animation of the current play."""
-        assert self.animation is not None
-        self.animation.begin()
-        self.animation.interpolate(self._rate_func(0))
 
     def _preview(self) -> Preview | None:
         """The preview handle of the scene's manager (``None`` without a live

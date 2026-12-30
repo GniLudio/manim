@@ -10,20 +10,33 @@ __all__ = [
 
 
 class ShowPartial(AnimationGroup):
-    def __init__(self, mobject: Mobject, *, lag_ratio: float) -> None:
-        super().__init__(lag_ratio=lag_ratio)
+    def __init__(
+        self,
+        mobject: Mobject,
+        *,
+        lag_ratio: float,
+        apply_all_at_start: bool = True,
+    ) -> None:
+        super().__init__(lag_ratio=lag_ratio, apply_all_at_start=apply_all_at_start)
         self.mobject = mobject
 
     def begin(self) -> None:
         pieces = self.mobject.family_members_with_points()
-        self.animations = [ShowPartialPiece(sub) for sub in pieces]
-        super().begin()
-        return None
+        self.animations = tuple(ShowPartialPiece(sub) for sub in pieces)
+        return super().begin()
 
 
 class Create(ShowPartial):
-    def __init__(self, mobject: Mobject, *, lag_ratio: float = 1.0) -> None:
-        super().__init__(mobject, lag_ratio=lag_ratio)
+    def __init__(
+        self,
+        mobject: Mobject[Mobject],
+        *,
+        lag_ratio: float = 1.0,
+        apply_all_at_start: bool = True,
+    ) -> None:
+        super().__init__(
+            mobject, lag_ratio=lag_ratio, apply_all_at_start=apply_all_at_start
+        )
 
 
 class ShowPartialPiece(Animation):

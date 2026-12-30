@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from manim.utils.rate_functions import RateFunction
 
 from ..animation.animation import Wait
 from ..renderer.protocol import PixelFrame
@@ -214,7 +216,13 @@ class _RunLoop:
         """What the run produces: a render or an evaluation."""
         self._playing = False
 
-    def play(self, animation: Animation, **kwargs: Any) -> None:
+    def play(
+        self,
+        animation: Animation,
+        *,
+        run_time: float,
+        rate_func: RateFunction,
+    ) -> None:
         if self._playing:
             raise RuntimeError(
                 "play() cannot be called during another play call, for example "
@@ -222,17 +230,23 @@ class _RunLoop:
             )
         self._playing = True
         try:
-            self._play(animation, **kwargs)
+            self._play(animation, run_time=run_time, rate_func=rate_func)
         finally:
             self._playing = False
 
-    def _play(self, animation: Animation, **kwargs: Any) -> None:
+    def _play(
+        self,
+        animation: Animation,
+        *,
+        run_time: float,
+        rate_func: RateFunction,
+    ) -> None:
         manager = self.manager
         scene = manager.scene
         state = manager._execution
         index = manager.num_plays
         in_output = self.selection.start_play(index)
-        scene.compile_animation_data(animation, **kwargs)
+        scene.compile_animation_data(animation, run_time=run_time, rate_func=rate_func)
         play = _Play(
             index=index,
             first_frame=state.frame,
@@ -250,7 +264,6 @@ class _RunLoop:
             for listener in self.listeners:
                 started.append(listener)
                 listener.play_started(play)
-            scene.begin_animation()
             try:
                 self._step(play)
             finally:
@@ -266,10 +279,13 @@ class _RunLoop:
         manager.num_plays += 1
 
     def _step(self, play: _Play) -> None:
+        """Run the play's animation, from its beginning to its finish."""
         scene = self.manager.scene
         state = self.manager._execution
         rate = self.manager.session_spec.frame_rate
         count = frame_count(play.run_time, rate)
+        play.animation.begin()
+        play.animation.interpolate(scene._rate_func(0))
         if count and self._unobserved(play, scene):
             # Only the end state matters: go to the last frame in one step, at
             # the same scene time as when stepping through every frame.
