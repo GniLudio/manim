@@ -179,7 +179,7 @@ class Manager(Generic[SceneT]):
         self._scope_depth = 0
         # The loop of the current run, created by render(), evaluate() or a play
         # outside them (which renders); markers made before it are kept for it.
-        self._run_loop: _RunLoop | None = None
+        self._run_loop: _RunLoop[SceneT] | None = None
         self._early_markers: list[_Section | _Caption | _Sound] = []
         self._timeline: Timeline | None = None
         self.capture_timeline = False
@@ -648,7 +648,7 @@ class Manager(Generic[SceneT]):
                 "new Scene to run it again."
             )
 
-    def _run(self, loop: _RunLoop, capture: bool) -> None:
+    def _run(self, loop: _RunLoop[SceneT], capture: bool) -> None:
         """Run setup(), construct() and tear_down(), with ``loop`` running and
         recording the scene's plays; with ``capture``, export the loop's record
         as :attr:`timeline`.
@@ -913,7 +913,7 @@ class Manager(Generic[SceneT]):
         return rollback
 
     @property
-    def _loop(self) -> _RunLoop:
+    def _loop(self) -> _RunLoop[SceneT]:
         """The loop that runs this scene's play calls.
 
         render() and evaluate() choose it; a play outside them produces output
@@ -925,7 +925,7 @@ class Manager(Generic[SceneT]):
         assert self._run_loop is not None
         return self._run_loop
 
-    def _render_loop(self) -> _RunLoop:
+    def _render_loop(self) -> _RunLoop[SceneT]:
         """A new loop that renders: it encodes, previews and reuses cached plays."""
         return _RunLoop(
             self,
@@ -936,7 +936,7 @@ class Manager(Generic[SceneT]):
             mode=_RENDER,
         )
 
-    def _use_loop(self, loop: _RunLoop) -> None:
+    def _use_loop(self, loop: _RunLoop[SceneT]) -> None:
         """Run the scene's plays with ``loop``; the markers made before go to it."""
         self._run_loop = loop
         markers, self._early_markers = self._early_markers, []

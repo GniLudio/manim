@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 from ..animation.animation import Wait
 from ..renderer.protocol import PixelFrame
@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from .selection import _OutputSelection
 
 __all__: list[str] = []
+
+_SceneT = TypeVar("_SceneT", bound="Scene")
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,7 +191,7 @@ class _SceneImageDrawer(_Drawer):
         return PixelFrame(manager._image())
 
 
-class _RunLoop:
+class _RunLoop(Generic[_SceneT]):
     """Run play and wait calls frame by frame.
 
     Every play steps through all of its frames, also when it is left out of the
@@ -202,13 +204,13 @@ class _RunLoop:
 
     def __init__(
         self,
-        manager: Manager,
+        manager: Manager[_SceneT],
         *,
         listeners: Sequence[_RunListener],
         selection: _OutputSelection,
         drawer: _Drawer,
         mode: _RunMode,
-        cache: _SegmentCache | None = None,
+        cache: _SegmentCache[_SceneT] | None = None,
     ) -> None:
         from .record import _RunRecord
 
