@@ -37,7 +37,8 @@ A :class:`.Wait` lasts as long as the ``run_time`` of its play: write
 ``stop_condition`` argument is keyword-only, and ``frozen_frame`` is removed.
 
 The animations of an :class:`.AnimationGroup` have no run times of their own: all take
-equally long. Pass the length of the whole group as the ``run_time`` of the play: write
+equally long, or as long relative to each other as its ``durations`` argument says. Pass
+the length of the whole group as the ``run_time`` of the play: write
 ``self.play(AnimationGroup(a, b, lag_ratio=1), run_time=2)`` instead of
 ``self.play(Succession(a, b))``. The ``rate_func`` of the play applies to the group as a
 whole. Each animation begins when its turn comes. The ``group`` argument is removed.

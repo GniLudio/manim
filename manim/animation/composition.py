@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from manim.animation.animation_like import AnimationLike, as_animation
 
 from .animation import Animation
@@ -15,8 +17,8 @@ __all__ = [
 class AnimationGroup(Animation):
     """Play several animations in one play, together or one after another.
 
-    All animations take equally long. The ``run_time`` and ``rate_func`` of the play
-    apply to the group as a whole.
+    All animations take equally long, unless ``durations`` are given. The ``run_time``
+    and ``rate_func`` of the play apply to the group as a whole.
 
     Each animation begins when its turn comes, so it can continue where the previous one
     has ended. Animations that overlap in time should change different mobjects.
@@ -34,13 +36,18 @@ class AnimationGroup(Animation):
         When the next animation starts, relative to the duration of the current one. By
         default, all start together; with 0.5, the next one starts when the current one
         is half done, and with 1, when it is over.
+    durations
+        How long each animation takes, relative to the others: with ``[1, 2]``, the
+        second one takes twice as long as the first. How many seconds that is depends
+        on the ``run_time`` of the play. By default, all take equally long.
 
     Raises
     ------
     TypeError
         If something else than an animation or an animation builder is passed.
     ValueError
-        When played, if there are no animations or if ``lag_ratio`` is negative.
+        When played, if there are not as many ``durations`` as animations, if one of
+        them is negative, or if all are 0.
 
     Examples
     --------
@@ -81,41 +88,51 @@ class AnimationGroup(Animation):
         self,
         *animations: AnimationLike,
         lag_ratio: float = 0,
+        durations: Sequence[float] | None = None,
         apply_all_at_start: bool = False,
     ) -> None:
         super().__init__()
         self.animations = animations
         self.lag_ratio = lag_ratio
+        self.durations = durations or [1.0] * len(animations)
         self.apply_all_at_start = apply_all_at_start
 
     def begin(self) -> None:
         self._animations = [as_animation(animation) for animation in self.animations]
-
-        total = (len(self._animations) - 1) * self.lag_ratio + 1
-        self._timings = [
-            (index * self.lag_ratio / total, (index * self.lag_ratio + 1) / total)
-            for index in range(len(self._animations))
-        ]
+        self._timings = self._get_timings()
         self._last_alpha: float | None = None
 
         self._begun: set[Animation] = set()
         self._last_active: set[Animation] = set()
 
+    def _get_timings(self) -> list[tuple[float, float]]:
+        raw_timings: list[tuple[float, float]] = []
+        start = 0.0
+        for duration in self.durations:
+            raw_timings.append((start, start + duration))
+            start += duration * self.lag_ratio
+
+        total = max(end for _, end in raw_timings)
+        if total == 0:
+            return raw_timings
+
+        return [(start / total, end / total) for start, end in raw_timings]
+
     def interpolate(self, alpha: float) -> None:
+        all_at_start = self.apply_all_at_start and self._last_alpha is None
         for animation, (start, end) in zip(
             self._animations, self._timings, strict=True
         ):
-            at_start = self.apply_all_at_start and self._last_alpha is None
             active = start <= alpha <= end
+            was_active = animation in self._last_active
             skipped = self._last_alpha is not None and (
                 (self._last_alpha < start and alpha > end)
                 or (alpha < start and self._last_alpha > end)
             )
-            was_active = animation in self._last_active
 
             sub_alpha = _sub_alpha(alpha, start, end)
 
-            if at_start:
+            if all_at_start:
                 animation.begin()
                 self._begun.add(animation)
                 animation.interpolate(sub_alpha)
@@ -126,13 +143,13 @@ class AnimationGroup(Animation):
                     self._begun.add(animation)
                 animation.interpolate(sub_alpha)
                 self._last_active.add(animation)
+            elif was_active:
+                animation.interpolate(sub_alpha)
+                self._last_active.remove(animation)
             elif skipped:
                 if animation not in self._begun:
                     animation.begin()
                     self._begun.add(animation)
-                animation.interpolate(sub_alpha)
-                self._last_active.remove(animation)
-            elif was_active:
                 animation.interpolate(sub_alpha)
                 self._last_active.remove(animation)
 
@@ -151,8 +168,9 @@ class Succession(AnimationGroup):
         self,
         *animations: AnimationLike,
         lag_ratio: float = 1.0,
+        durations: Sequence[float] | None = None,
     ) -> None:
-        super().__init__(*animations, lag_ratio=lag_ratio)
+        super().__init__(*animations, lag_ratio=lag_ratio, durations=durations)
 
 
 def _sub_alpha(alpha: float, start: float, end: float) -> float:

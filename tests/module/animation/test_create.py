@@ -46,6 +46,19 @@ def test_draws_the_parts_with_lag_ratio(lag_ratio, expected):
     np.testing.assert_allclose(lengths(group), expected, atol=1e-9)
 
 
+@pytest.mark.parametrize(
+    ("durations", "expected"),
+    [([1, 1], [1, 0]), ([3, 1], [2 / 3, 0]), ([1, 3], [1, 1 / 3])],
+)
+def test_draws_the_parts_with_durations(durations, expected):
+    group = lines()
+    animation = Create(group, durations=durations)
+    animation.begin()
+    for alpha in (0, 0.5):
+        animation.interpolate(alpha)
+    np.testing.assert_allclose(lengths(group), expected, atol=1e-9)
+
+
 def test_hides_all_parts_at_the_start():
     group = lines()
     animation = Create(group)

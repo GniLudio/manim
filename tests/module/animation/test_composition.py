@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from manim.animation.animation import Animation, Wait
-from manim.animation.composition import AnimationGroup
+from manim.animation.composition import AnimationGroup, Succession
 from manim.animation.transform import Transform
 from manim.constants import DOWN, RIGHT, UP
 from manim.mobject.geometry.arc import Circle, Dot
@@ -85,6 +85,48 @@ def test_animationgroup_lag_ratio(lag_ratio, expected):
     group = AnimationGroup(Wait(), Wait(), Wait(), lag_ratio=lag_ratio)
     group.begin()
     np.testing.assert_allclose(group._timings, expected)
+
+
+@pytest.mark.parametrize(
+    ("lag_ratio", "durations", "expected"),
+    [
+        (0, [1, 2, 4], [(0, 0.25), (0, 0.5), (0, 1)]),
+        (0.5, [2, 4, 1], [(0, 0.4), (0.2, 1), (0.6, 0.8)]),
+        (1, [1, 2, 1], [(0, 0.25), (0.25, 0.75), (0.75, 1)]),
+        (1, [1, 0, 1], [(0, 0.5), (0.5, 0.5), (0.5, 1)]),
+        # Only their relation to each other matters.
+        (1, [10, 20, 10], [(0, 0.25), (0.25, 0.75), (0.75, 1)]),
+    ],
+)
+def test_animationgroup_durations(lag_ratio, durations, expected):
+    group = AnimationGroup(
+        Wait(), Wait(), Wait(), lag_ratio=lag_ratio, durations=durations
+    )
+    group.begin()
+    np.testing.assert_allclose(group._timings, expected)
+
+
+@pytest.mark.parametrize(
+    ("durations", "message"),
+    [
+        ([1], "1 durations for 2 animations"),
+        ([1, 2, 3], "3 durations for 2 animations"),
+        ([1, -1], "cannot be negative"),
+        ([0, 0], "greater than 0"),
+    ],
+)
+def test_wrong_durations_fail(durations, message):
+    with pytest.raises(ValueError, match=message):
+        AnimationGroup(Wait(), Wait(), durations=durations).begin()
+
+
+@pytest.mark.parametrize("duration", [0, 0.001])
+def test_succession_plays_animations_shorter_than_a_frame(dry_run, duration):
+    animations = [RecordingAnimation() for _ in range(3)]
+    Scene().play(Succession(*animations, durations=[1, duration, 2]), rate_func=linear)
+    assert [animation.alpha for animation in animations] == [1, 1, 1]
+    assert [animation.begun for animation in animations] == [1, 1, 1]
+    assert [animation.finished for animation in animations] == [1, 1, 1]
 
 
 def test_animationgroup_undoes_animations_backwards():

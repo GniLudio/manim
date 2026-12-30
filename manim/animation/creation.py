@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Protocol, Self, runtime_checkable
 
 from manim.animation.animation import Animation
@@ -17,14 +18,18 @@ class ShowPartial(AnimationGroup):
         mobject: Mobject,
         *,
         lag_ratio: float,
+        durations: Sequence[float] | None = None,
         apply_all_at_start: bool = True,
     ) -> None:
         super().__init__(lag_ratio=lag_ratio, apply_all_at_start=apply_all_at_start)
         self.mobject = mobject
+        self.piece_durations = durations
 
     def begin(self) -> None:
         pieces = self.mobject.family_members_with_points()
         self.animations = tuple(ShowPartialPiece(sub) for sub in pieces)
+        # Only here is it known how many pieces there are.
+        self.durations = self.piece_durations or [1.0] * len(pieces)
         return super().begin()
 
 
@@ -34,10 +39,14 @@ class Create(ShowPartial):
         mobject: Mobject,
         *,
         lag_ratio: float = 1.0,
+        durations: Sequence[float] | None = None,
         apply_all_at_start: bool = True,
     ) -> None:
         super().__init__(
-            mobject, lag_ratio=lag_ratio, apply_all_at_start=apply_all_at_start
+            mobject,
+            lag_ratio=lag_ratio,
+            durations=durations,
+            apply_all_at_start=apply_all_at_start,
         )
 
 

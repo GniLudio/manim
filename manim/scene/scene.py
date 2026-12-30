@@ -946,7 +946,7 @@ class Scene:
         elif len(animations) == 1:
             animation = as_animation(animations[0])
         else:
-            animation = AnimationGroup(*animations)
+            animation = AnimationGroup(*animations, lag_ratio=lag_ratio)
 
         # In interactive mode, a renderer that needs the main thread (OpenGL) gets
         # plays from other threads there.

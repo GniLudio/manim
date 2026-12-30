@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from manim.animation.animation import Animation
-
 __all__ = ["Mobject", "Group"]
-
 
 import copy
 import functools
@@ -24,6 +21,8 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, cast, overload
 
 import numpy as np
 from typing_extensions import TypeVar
+
+from manim.animation.animation import Animation
 
 from .._config import config, logger
 from ..appearance.paint import Paint
@@ -328,7 +327,7 @@ class Mobject(Generic[M]):
                 )
         return self
 
-    def animate(self, **kwargs: Any) -> Self | AnimationBuilder[Self]:
+    def animate(self, **kwargs: Any) -> AnimationBuilder[Self]:
         return AnimationBuilder(self, kwargs=kwargs)
 
     @property
