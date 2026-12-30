@@ -327,7 +327,7 @@ class Mobject(Generic[M]):
                 )
         return self
 
-    def animate(self, **kwargs: Any) -> AnimationBuilder[Self]:
+    def animate(self, **kwargs: Any) -> AnimationBuilder[Self] | Self:
         return AnimationBuilder(self, kwargs=kwargs)
 
     @property
