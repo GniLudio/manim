@@ -19,7 +19,7 @@ An overview of mobjects.
 
         .. manim:: AngleScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Angle
 
@@ -147,18 +147,22 @@ An overview of mobjects.
 
         .. manim:: ArcBetweenPointsScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: ArcBetweenPoints
 
             class ArcBetweenPointsScene(Scene):
                 def construct(self) -> None:
+                    start_point = ( 2, 0, 0)
+                    end_point   = (-2, 0, 0)
                     self.add(
                         ArcBetweenPoints(
-                            (2, 0, 0),
-                            (-2, 0, 0),
+                            start_point,
+                            end_point,
                             angle=TAU / 4,
-                        )
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: ArcBrace
@@ -167,20 +171,22 @@ An overview of mobjects.
 
         .. manim:: ArcBraceScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: ArcBrace
 
             class ArcBraceScene(Scene):
                 def construct(self) -> None:
+                    arc = Arc(
+                        radius=3,
+                        start_angle=0,
+                        angle=TAU / 4,
+                    )
                     self.add(
                         ArcBrace(
-                            Arc(
-                                radius=3,
-                                start_angle=0,
-                                angle=TAU / 4,
-                            )
-                        )
+                            arc,
+                        ),
+                        arc,
                     )
 
     .. grid-item-card:: ArcPolygon
@@ -189,18 +195,25 @@ An overview of mobjects.
 
         .. manim:: ArcPolygonScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: ArcPolygon
 
             class ArcPolygonScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-2, -2, 0),
+                        (3, -2, 0),
+                        (-2, 3, 0),
+                    ]
                     self.add(
                         ArcPolygon(
-                            (-2, -2, 0),
-                            (3, -2, 0),
-                            (-2, 3, 0),
+                            *points,
                             radius=5,
+                        ),
+                        *(
+                            Dot(point)
+                            for point in points
                         )
                     )
 
@@ -242,17 +255,21 @@ An overview of mobjects.
 
         .. manim:: ArrowScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Arrow
 
             class ArrowScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
                         Arrow(
-                            (-4, -1, 0),
-                            (4, 1, 0),
-                        )
+                            start_point,
+                            end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: Arrow3D
@@ -261,22 +278,29 @@ An overview of mobjects.
 
         .. manim:: Arrow3DScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Arrow3D
             :renderer: opengl
 
             class Arrow3DScene(ThreeDScene):
                 def construct(self) -> None:
-                    self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
+                    self.set_camera_orientation(
+                        phi=75 * DEGREES,
+                        theta=30 * DEGREES,
+                    )
+                    start_point = (0, -3, -1)
+                    end_point   = (0,  3,  1)
                     self.add(
                         Arrow3D(
-                            start=(0, -3, -1),
-                            end=(0, 3, 1),
+                            start=start_point,
+                            end=end_point,
                             thickness=0.05,
                             height=0.8,
                             base_radius=0.25,
-                        )
+                        ),
+                        Dot3D(start_point),
+                        Dot3D(end_point),
                     )
 
     .. grid-item-card:: ArrowCircleFilledTip
@@ -464,7 +488,7 @@ An overview of mobjects.
 
         .. manim:: BackgroundRectangleScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: BackgroundRectangle
 
@@ -506,15 +530,17 @@ An overview of mobjects.
 
         .. manim:: BraceScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Brace
 
             class BraceScene(Scene):
                 def construct(self) -> None:
+                    square = Square(side_length=4)
                     self.add(
+                        square,
                         Brace(
-                            Square(side_length=4),
+                            square,
                             direction=DOWN,
                         )
                     )
@@ -525,17 +551,21 @@ An overview of mobjects.
 
         .. manim:: BraceBetweenPointsScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: BraceBetweenPoints
 
             class BraceBetweenPointsScene(Scene):
                 def construct(self) -> None:
+                    point_1 = (-4, 0, 0)
+                    point_2 = (4, 0, 0)
                     self.add(
                         BraceBetweenPoints(
-                            (-4, 0, 0),
-                            (4, 0, 0),
-                        )
+                            point_1,
+                            point_2,
+                        ),
+                        Dot(point_1),
+                        Dot(point_2),
                     )
 
     .. grid-item-card:: BraceLabel
@@ -544,15 +574,17 @@ An overview of mobjects.
 
         .. manim:: BraceLabelScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: BraceLabel
 
             class BraceLabelScene(Scene):
                 def construct(self) -> None:
+                    square = Square(side_length=4)
                     self.add(
+                        square,
                         BraceLabel(
-                            Square(side_length=4),
+                            square,
                             "x",
                             brace_direction=DOWN,
                             font_size=96,
@@ -565,17 +597,19 @@ An overview of mobjects.
 
         .. manim:: BraceTextScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: BraceText
 
             class BraceTextScene(Scene):
                 def construct(self) -> None:
+                    square = Square(side_length=4)
                     self.add(
                         BraceText(
-                            Square(side_length=4),
+                            square,
                             "width",
                         ),
+                        square,
                     )
 
     .. grid-item-card:: BulletedList
@@ -680,10 +714,7 @@ An overview of mobjects.
                     dot.add_updater(lambda mobject: (
                         mobject.move_to(tracker.points[0])
                     ))
-                    self.add(
-                        ComplexPlane(),
-                        dot,
-                    )
+                    self.add(ComplexPlane(), dot)
                     self.play(
                         tracker.animate.set_value(-2 - 1j),
                     )
@@ -715,22 +746,29 @@ An overview of mobjects.
 
         .. manim:: ConvexHullScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: ConvexHull
 
             class ConvexHullScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-3, -2, 0),
+                        (3, -2, 0),
+                        (4, 1, 0),
+                        (1, 3, 0),
+                        (-2, 2, 0),
+                        (0, 0, 0),
+                        (1, -1, 0),
+                        (-1, 1, 0),
+                    ]
                     self.add(
                         ConvexHull(
-                            (-3, -2, 0),
-                            (3, -2, 0),
-                            (4, 1, 0),
-                            (1, 3, 0),
-                            (-2, 2, 0),
-                            (0, 0, 0),
-                            (1, -1, 0),
-                            (-1, 1, 0),
+                            *points,
+                        ),
+                        *(
+                            Dot(point)
+                            for point in points
                         )
                     )
 
@@ -750,18 +788,16 @@ An overview of mobjects.
                     self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
                     self.add(
                         ConvexHull3D(
-                            *np.array(
-                                [
-                                    (2, 0, 0),
-                                    (-2, 0, 0),
-                                    (0, 2, 0),
-                                    (0, -2, 0),
-                                    (0, 0, 2),
-                                    (0, 0, -2),
-                                    (1.5, 1.5, 1.5),
-                                    (-1.5, -1.5, 1.5),
-                                ]
-                            )
+                            *np.array([
+                                (2, 0, 0),
+                                (-2, 0, 0),
+                                (0, 2, 0),
+                                (0, -2, 0),
+                                (0, 0, 2),
+                                (0, 0, -2),
+                                (1.5, 1.5, 1.5),
+                                (-1.5, -1.5, 1.5),
+                            ])
                         )
                     )
 
@@ -807,19 +843,27 @@ An overview of mobjects.
 
         .. manim:: CubicBezierScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: CubicBezier
 
             class CubicBezierScene(Scene):
                 def construct(self) -> None:
+                    start_anchor = (-4, 2, 0)
+                    start_handle = (-4, -2, 0)
+                    end_handle = (4, 2, 0)
+                    end_anchor = (4, -2, 0)
                     self.add(
                         CubicBezier(
-                            (-4, 2, 0),
-                            (-4, -2, 0),
-                            (4, 2, 0),
-                            (4, -2, 0),
-                        )
+                            start_anchor,
+                            start_handle,
+                            end_handle,
+                            end_anchor,
+                        ),
+                        Dot(start_anchor),
+                        Dot(start_handle),
+                        Dot(end_handle),
+                        Dot(end_anchor),
                     )
 
     .. grid-item-card:: CurvedArrow
@@ -828,19 +872,23 @@ An overview of mobjects.
 
         .. manim:: CurvedArrowScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: CurvedArrow
 
             class CurvedArrowScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, 0, 0)
+                    end_point   = ( 4, 0, 0)
                     self.add(
                         CurvedArrow(
-                            (-4, 0, 0),
-                            (4, 0, 0),
+                            start_point,
+                            end_point,
                             angle=TAU / 4,
                             start_angle=0,
-                        )
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: CurvedDoubleArrow
@@ -849,19 +897,23 @@ An overview of mobjects.
 
         .. manim:: CurvedDoubleArrowScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: CurvedDoubleArrow
 
             class CurvedDoubleArrowScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, 0, 0)
+                    end_point   = ( 4, 0, 0)
                     self.add(
                         CurvedDoubleArrow(
-                            (-4, 0, 0),
-                            (4, 0, 0),
+                            start_point,
+                            end_point,
                             angle=TAU / 4,
                             start_angle=0,
-                        )
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: CurvesAsSubmobjects
@@ -936,16 +988,20 @@ An overview of mobjects.
 
         .. manim:: DashedLineScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: DashedLine
 
             class DashedLineScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
+                        Dot(start_point),
+                        Dot(end_point),
                         DashedLine(
-                            (-4, -1, 0),
-                            (4, 1, 0),
+                            start_point,
+                            end_point,
                             dash_length=0.5,
                         )
                     )
@@ -1045,12 +1101,8 @@ An overview of mobjects.
                 def construct(self) -> None:
                     self.add(
                         Difference(
-                            Square(
-                                side_length=4,
-                            ),
-                            Circle(
-                                radius=1.5,
-                            ).move_to(
+                            Square(side_length=4),
+                            Circle(radius=1.5).move_to(
                                 (1.5, 1.5, 0),
                             ),
                             fill_opacity=1,
@@ -1151,17 +1203,21 @@ An overview of mobjects.
 
         .. manim:: DoubleArrowScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: DoubleArrow
 
             class DoubleArrowScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
                         DoubleArrow(
-                            (-4, -1, 0),
-                            (4, 1, 0),
-                        )
+                            start_point,
+                            end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: Elbow
@@ -1368,6 +1424,7 @@ An overview of mobjects.
 
         .. manim:: ImageMobjectFromCameraScene
             :save_last_frame:
+            :hide_levels: 2
             :title: None
             :ref_classes: ImageMobjectFromCamera
 
@@ -1515,18 +1572,22 @@ An overview of mobjects.
 
         .. manim:: LabeledArrowScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: LabeledArrow
 
             class LabeledArrowScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
                         LabeledArrow(
                             "Hello",
-                            start=(-4, -1, 0),
-                            end=(4, 1, 0),
-                        )
+                            start=start_point,
+                            end=end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: LabeledDot
@@ -1554,18 +1615,22 @@ An overview of mobjects.
 
         .. manim:: LabeledLineScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: LabeledLine
 
             class LabeledLineScene(Scene):
                 def construct(self) -> None:
+                    start_point =(-4, -1, 0)
+                    end_point  = ( 4,  1, 0)
                     self.add(
                         LabeledLine(
                             "Hello",
-                            start=(-4, -1, 0),
-                            end=(4, 1, 0),
-                        )
+                            start=start_point,
+                            end=end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: LabeledPolygram
@@ -1574,22 +1639,27 @@ An overview of mobjects.
 
         .. manim:: LabeledPolygramScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: LabeledPolygram
 
             class LabeledPolygramScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-3, -2, 0),
+                        (-1, 2, 0),
+                        (1, 2, 0),
+                        (3, -2, 0),
+                    ]
                     self.add(
                         LabeledPolygram(
-                            [
-                                (-3, -2, 0),
-                                (-1, 2, 0),
-                                (1, 2, 0),
-                                (3, -2, 0),
-                            ],
+                            points,
                             label="Hello",
-                        )
+                        ),
+                        *(
+                            Dot(point)
+                            for point in points
+                        ),
                     )
 
     .. grid-item-card:: Line
@@ -1598,17 +1668,21 @@ An overview of mobjects.
 
         .. manim:: LineScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Line
 
             class LineScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
                         Line(
-                            (-4, -1, 0),
-                            (4, 1, 0),
-                        )
+                            start_point,
+                            end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: Line3D
@@ -1617,20 +1691,27 @@ An overview of mobjects.
 
         .. manim:: Line3DScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Line3D
             :renderer: opengl
 
             class Line3DScene(ThreeDScene):
                 def construct(self) -> None:
-                    self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
+                    self.set_camera_orientation(
+                        phi=75 * DEGREES,
+                        theta=30 * DEGREES,
+                    )
+                    start_point = (0, -3, -1)
+                    end_point  =  (0,  3,  1)
                     self.add(
                         Line3D(
-                            start=(0, -3, -1),
-                            end=(0, 3, 1),
+                            start=start_point,
+                            end=end_point,
                             thickness=0.1,
-                        )
+                        ),
+                        Dot3D(start_point, radius=0.2),
+                        Dot3D(end_point, radius=0.2),
                     )
 
     .. grid-item-card:: ManimBanner
@@ -1770,22 +1851,18 @@ An overview of mobjects.
                     self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
                     self.add(
                         MeshMobject(
-                            points=np.array(
-                                [
-                                    (2, 2, -1),
-                                    (-2, 2, -1),
-                                    (0, -2, -1),
-                                    (0, 0, 2),
-                                ]
-                            ),
-                            triangles=np.array(
-                                [
-                                    (0, 2, 1),
-                                    (0, 1, 3),
-                                    (1, 2, 3),
-                                    (2, 0, 3),
-                                ]
-                            ),
+                            points=np.array([
+                                (2, 2, -1),
+                                (-2, 2, -1),
+                                (0, -2, -1),
+                                (0, 0, 2),
+                            ]),
+                            triangles=np.array([
+                                (0, 2, 1),
+                                (0, 1, 3),
+                                (1, 2, 3),
+                                (2, 0, 3),
+                            ]),
                             stroke_width=2,
                         )
                     )
@@ -1796,20 +1873,24 @@ An overview of mobjects.
 
         .. manim:: Mobject1DScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Mobject1D
 
             class Mobject1DScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, -1, 0)
+                    end_point   = ( 4,  1, 0)
                     self.add(
                         Mobject1D(
                             density=10,
                             stroke_width=8,
                         ).add_line(
-                            (-4, -1, 0),
-                            (4, 1, 0),
-                        )
+                            start_point,
+                            end_point,
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: Mobject2D
@@ -2154,19 +2235,26 @@ An overview of mobjects.
 
         .. manim:: PolygonScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Polygon
 
             class PolygonScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-3, -2, 0),
+                        (3, -2, 0),
+                        (2, 2, 0),
+                        (-2, 3, 0),
+                    ]
                     self.add(
                         Polygon(
-                            (-3, -2, 0),
-                            (3, -2, 0),
-                            (2, 2, 0),
-                            (-2, 3, 0),
-                        )
+                           *points,
+                        ),
+                        *(
+                            Dot(point)
+                            for point in points
+                        ),
                     )
 
     .. grid-item-card:: PolygonFace
@@ -2175,21 +2263,31 @@ An overview of mobjects.
 
         .. manim:: PolygonFaceScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: PolygonFace
             :renderer: opengl
 
             class PolygonFaceScene(ThreeDScene):
                 def construct(self) -> None:
-                    self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
+                    self.set_camera_orientation(
+                        phi=75 * DEGREES,
+                        theta=30 * DEGREES,
+                    )
+                    points = [
+                        (2, -2, -1),
+                        (2, 2, -1),
+                        (-2, 2, 1),
+                        (-2, -2, 1),
+                    ]
                     self.add(
                         PolygonFace(
-                            (2, -2, -1),
-                            (2, 2, -1),
-                            (-2, 2, 1),
-                            (-2, -2, 1),
-                        )
+                            *points,
+                        ),
+                        *(
+                            Dot(point)
+                            for point in points
+                        ),
                     )
 
     .. grid-item-card:: Polygram
@@ -2198,17 +2296,33 @@ An overview of mobjects.
 
         .. manim:: PolygramScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: Polygram
 
             class PolygramScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        [
+                            (-4, -2, 0),
+                            (-2, 2, 0),
+                            (0, -2, 0),
+                        ],
+                        [
+                            (0, -2, 0),
+                            (2, 2, 0),
+                            (4, -2, 0),
+                        ],
+                    ]
                     self.add(
                         Polygram(
-                            [(-4, -2, 0), (-2, 2, 0), (0, -2, 0)],
-                            [(0, -2, 0), (2, 2, 0), (4, -2, 0)],
-                        )
+                            *points,
+                        ),
+                        *(
+                            Dot(point)
+                            for group in points
+                            for point in group
+                        ),
                     )
 
     .. grid-item-card:: Polyhedron
@@ -2328,7 +2442,7 @@ An overview of mobjects.
 
         .. manim:: RightAngleScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: RightAngle
 
@@ -2511,15 +2625,19 @@ An overview of mobjects.
 
             class StealthTipScene(Scene):
                 def construct(self) -> None:
+                    start_point = (-4, 0, 0)
+                    end_point = (4, 0, 0)
                     self.add(
                         Line(
-                            (-4, 0, 0),
-                            (4, 0, 0),
+                            start_point,
+                            end_point,
                         ).add_tip(
                             StealthTip(
                                 length=1.5,
                             )
-                        )
+                        ),
+                        Dot(start_point),
+                        Dot(end_point),
                     )
 
     .. grid-item-card:: StreamLines
@@ -2579,16 +2697,14 @@ An overview of mobjects.
 
             class SurroundingRectangleScene(Scene):
                 def construct(self) -> None:
+                    mobject = Text(
+                        "Hello",
+                        font_size=144,
+                    )
                     self.add(
-                        Text(
-                            "Hello",
-                            font_size=144,
-                        ),
+                        mobject,
                         SurroundingRectangle(
-                            Text(
-                                "Hello",
-                                font_size=144,
-                            ),
+                            mobject,
                         ),
                     )
 
@@ -2653,17 +2769,21 @@ An overview of mobjects.
 
             class TangentialArcScene(Scene):
                 def construct(self) -> None:
+                    line_1 = Line(
+                        (0, 0, 0),
+                        (0, 3, 0),
+                    )
+                    line_2 = Line(
+                        (0, 0, 0),
+                        (3, 0, 0),
+                    )
                     self.add(
+                        line_1,
+                        line_2,
                         TangentialArc(
-                            Line(
-                                (0, 0, 0),
-                                (0, 2, 0),
-                            ),
-                            Line(
-                                (0, 0, 0),
-                                (2, 0, 0),
-                            ),
-                            radius=3,
+                            line_1,
+                            line_2,
+                            radius=2,
                             corner=(1, 1),
                         ),
                     )
@@ -2784,17 +2904,22 @@ An overview of mobjects.
             class ThreeDVMobjectScene(ThreeDScene):
                 def construct(self) -> None:
                     self.set_camera_orientation(phi=75 * DEGREES, theta=30 * DEGREES)
+                    points = [
+                        (2, -2, -1),
+                        (2, 2, -1),
+                        (-2, 0, 2),
+                        (2, -2, -1),
+                    ]
                     self.add(
                         ThreeDVMobject(
                             fill_color=BLUE,
                             fill_opacity=1,
                         ).set_points_as_corners(
-                            [
-                                (2, -2, -1),
-                                (2, 2, -1),
-                                (-2, 0, 2),
-                                (2, -2, -1),
-                            ]
+                            points,
+                        ),
+                        *(
+                            Dot3D(point)
+                            for point in points
                         )
                     )
 
@@ -2810,18 +2935,21 @@ An overview of mobjects.
 
             class TipableVMobjectScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-4, -2, 0),
+                        (-1, 2, 0),
+                        (1, -2, 0),
+                        (4, 2, 0),
+                    ]
                     self.add(
                         TipableVMobject()
-                        .set_points_smoothly(
-                            [
-                                (-4, -2, 0),
-                                (-1, 2, 0),
-                                (1, -2, 0),
-                                (4, 2, 0),
-                            ]
+                            .set_points_smoothly(points)
+                            .add_tip(at_start=True)
+                            .add_tip(at_start=False),
+                        *(
+                            Dot(point)
+                            for point in points
                         )
-                        .add_tip(at_start=True)
-                        .add_tip(at_start=False)
                     )
 
     .. grid-item-card:: Title
@@ -2888,7 +3016,11 @@ An overview of mobjects.
                             stroke_color=BLUE,
                         ),
                     )
-                    self.play(dot.animate(path_arc=PI).shift(4 * RIGHT))
+                    self.play(
+                        dot
+                            .animate(path_arc=PI)
+                            .shift(4 * RIGHT)
+                    )
 
     .. grid-item-card:: Triangle
         :class-title: sd-text-center
@@ -2939,9 +3071,11 @@ An overview of mobjects.
 
             class UnderlineScene(Scene):
                 def construct(self) -> None:
+                    text = Text("Hello", font_size=144)
                     self.add(
+                        text,
                         Underline(
-                            Text("Hello", font_size=144),
+                            text,
                         )
                     )
 
@@ -3006,7 +3140,10 @@ An overview of mobjects.
                         mobject.set_value(tracker.get_value())
                     ))
                     self.add(number)
-                    self.play(tracker.animate.set_value(100))
+                    self.play(
+                        tracker.animate
+                            .set_value(100)
+                    )
 
     .. grid-item-card:: Variable
         :class-title: sd-text-center
@@ -3066,7 +3203,7 @@ An overview of mobjects.
                 def construct(self) -> None:
                     self.add(
                         Vector(
-                            (3, 2),
+                            (3, 2, 0),
                         )
                     )
 
@@ -3137,21 +3274,25 @@ An overview of mobjects.
 
         .. manim:: VMobjectScene
             :save_last_frame:
-            :hide_levels: 3
+            :hide_levels: 2
             :title: None
             :ref_classes: VMobject
 
             class VMobjectScene(Scene):
                 def construct(self) -> None:
+                    points = [
+                        (-4, -2, 0),
+                        (-2, 2, 0),
+                        (0, -2, 0),
+                        (2, 2, 0),
+                        (4, -2, 0),
+                    ]
                     self.add(
-                        VMobject().set_points_as_corners(
-                            [
-                                (-4, -2, 0),
-                                (-2, 2, 0),
-                                (0, -2, 0),
-                                (2, 2, 0),
-                                (4, -2, 0),
-                            ]
+                        VMobject()
+                            .set_points_as_corners(points),
+                        *(
+                            Dot(point)
+                            for point in points
                         )
                     )
 
