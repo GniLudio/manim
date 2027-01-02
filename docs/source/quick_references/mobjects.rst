@@ -264,6 +264,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Arrow3D
+            :renderer: opengl
 
             class Arrow3DScene(ThreeDScene):
                 def construct(self) -> None:
@@ -696,6 +697,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Cone
+            :renderer: opengl
 
             class ConeScene(ThreeDScene):
                 def construct(self) -> None:
@@ -741,6 +743,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: ConvexHull3D
+            :renderer: opengl
 
             class ConvexHull3DScene(ThreeDScene):
                 def construct(self) -> None:
@@ -787,6 +790,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Cube
+            :renderer: opengl
 
             class CubeScene(ThreeDScene):
                 def construct(self) -> None:
@@ -914,6 +918,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Cylinder
+            :renderer: opengl
 
             class CylinderScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1089,6 +1094,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Dodecahedron
+            :renderer: opengl
 
             class DodecahedronScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1127,6 +1133,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Dot3D
+            :renderer: opengl
 
             class Dot3DScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1314,6 +1321,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Icosahedron
+            :renderer: opengl
 
             class IcosahedronScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1612,6 +1620,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Line3D
+            :renderer: opengl
 
             class Line3DScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1754,6 +1763,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: MeshMobject
+            :renderer: opengl
 
             class MeshMobjectScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1928,6 +1938,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Octahedron
+            :renderer: opengl
 
             class OctahedronScene(ThreeDScene):
                 def construct(self) -> None:
@@ -1989,6 +2000,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: ParametricSurface
+            :renderer: opengl
 
             class ParametricSurfaceScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2100,6 +2112,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: PointLight
+            :renderer: opengl
 
             class PointLightScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2165,6 +2178,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: PolygonFace
+            :renderer: opengl
 
             class PolygonFaceScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2206,6 +2220,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Polyhedron
+            :renderer: opengl
 
             class PolyhedronScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2238,6 +2253,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Prism
+            :renderer: opengl
 
             class PrismScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2435,6 +2451,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Sphere
+            :renderer: opengl
 
             class SphereScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2535,6 +2552,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Surface
+            :renderer: opengl
 
             class SurfaceScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2681,6 +2699,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Tetrahedron
+            :renderer: opengl
 
             class TetrahedronScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2738,6 +2757,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: ThreeDAxes
+            :renderer: opengl
 
             class ThreeDAxesScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2759,6 +2779,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: ThreeDVMobject
+            :renderer: opengl
 
             class ThreeDVMobjectScene(ThreeDScene):
                 def construct(self) -> None:
@@ -2831,6 +2852,7 @@ An overview of mobjects.
             :hide_levels: 3
             :title: None
             :ref_classes: Torus
+            :renderer: opengl
 
             class TorusScene(ThreeDScene):
                 def construct(self) -> None:
