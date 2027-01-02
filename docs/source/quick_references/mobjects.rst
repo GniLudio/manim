@@ -42,7 +42,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: AnimatedBoundaryScene
-            :no_autoplay:
             :hide_levels: 2
             :title: None
             :ref_classes: AnimatedBoundary
@@ -666,7 +665,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: ComplexValueTrackerScene
-            :no_autoplay:
             :hide_levels: 2
             :title: None
             :ref_classes: ComplexValueTracker
@@ -2849,7 +2847,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: TracedPathScene
-            :no_autoplay:
             :hide_levels: 2
             :title: None
             :ref_classes: TracedPath
@@ -2972,7 +2969,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: ValueTrackerScene
-            :no_autoplay:
             :hide_levels: 2
             :title: None
             :ref_classes: ValueTracker
@@ -3057,7 +3053,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: VectorFieldScene
-            :no_autoplay:
             :hide_levels: 2
             :title: None
             :ref_classes: VectorField
@@ -3081,7 +3076,6 @@ An overview of mobjects.
         :class-body: sd-p-1
 
         .. manim:: VectorizedPointScene
-            :no_autoplay:
             :hide_levels: 3
             :title: None
             :ref_classes: VectorizedPoint
