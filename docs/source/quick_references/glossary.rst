@@ -114,8 +114,8 @@ An overview of important topics, concepts and terms.
         Animates a mobject over time.
 
         .. note::
-            See the :doc:`Animation Glossary </glossaries/animations>` for an overview
-            of available animations.
+            See the :doc:`/quick_references/animations` for an overview of available
+            animations.
 
     animation group
 
@@ -189,6 +189,10 @@ An overview of important topics, concepts and terms.
     mathematical object (Mobject)
 
         The base class of objects that can be added to a scene.
+
+        .. note::
+            See the :doc:`/quick_references/mobjects` for an overview of available
+            mobjects.
 
     path function
 
